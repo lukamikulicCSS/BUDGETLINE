@@ -354,7 +354,6 @@
       <h4>PRAVNE INFORMACIJE</h4>
       <a href="#" data-modal="privacy">Politika privatnosti</a>
       <a href="#" data-modal="cookies">Politika kolačića</a>
-      <button id="cookieSettings" type="button">Postavke kolačića</button>
       <button id="clearCookies" type="button">Obriši kolačiće i analitiku</button>
     </div>
 
@@ -394,70 +393,18 @@
   </aside>
 
   <!-- ═══════════════════════════════════════════════════════════
-       COOKIE BANNER
+       COOKIE BANNER — pojednostavljena verzija
        ═══════════════════════════════════════════════════════════ -->
-  <section class="cookie-banner" id="cookieBanner" aria-label="Postavke kolačića">
+  <section class="cookie-banner" id="cookieBanner" hidden aria-label="Postavke kolačića">
     <div class="cookie-copy">
       <strong>Vaša privatnost je važna</strong>
       <p>Koristimo nužnu lokalnu pohranu za rad stranice. Analitičke i funkcionalne postavke uključuju se samo uz vaš odabir.</p>
     </div>
     <div class="cookie-actions">
       <button id="rejectCookies" type="button">Odbij neobavezne</button>
-      <button id="openCookieSettings" type="button">Postavke</button>
       <button id="acceptCookies" class="primary-btn" type="button">Prihvati sve</button>
     </div>
   </section>
-
-  <!-- ═══════════════════════════════════════════════════════════
-       COOKIE MODAL
-       ═══════════════════════════════════════════════════════════ -->
-  <div class="cookie-modal" id="cookieModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="cookieModalTitle">
-    <div class="cookie-modal-card">
-      <button class="cookie-modal-close" id="closeCookieSettings" type="button" aria-label="Zatvori postavke">×</button>
-      <span class="eyebrow dark">PRIVATNOST</span>
-      <h2 id="cookieModalTitle">Postavke kolačića</h2>
-      <p class="cookie-intro">Odaberite koje kategorije želite dopustiti. Nužne postavke uvijek su uključene jer bez njih stranica ne može zapamtiti vaš izbor.</p>
-
-      <div class="cookie-option">
-        <div>
-          <strong>Nužni kolačići</strong>
-          <p>Čuvaju vaš odabir privatnosti i osnovne sigurnosne postavke.</p>
-        </div>
-        <label class="switch" aria-label="Nužni kolačići uvijek uključeni">
-          <input type="checkbox" checked disabled>
-          <span></span>
-        </label>
-      </div>
-
-      <div class="cookie-option">
-        <div>
-          <strong>Analitički kolačići</strong>
-          <p>Anonimno bilježe posjete i interakcije kako bismo mogli poboljšati stranicu.</p>
-        </div>
-        <label class="switch">
-          <input id="analyticsCookies" type="checkbox">
-          <span></span>
-        </label>
-      </div>
-
-      <div class="cookie-option">
-        <div>
-          <strong>Funkcionalni kolačići</strong>
-          <p>Pamte korisne postavke sučelja, primjerice stanje chat asistenta.</p>
-        </div>
-        <label class="switch">
-          <input id="functionalCookies" type="checkbox">
-          <span></span>
-        </label>
-      </div>
-
-      <div class="cookie-modal-actions">
-        <button id="modalRejectCookies" type="button">Odbij neobavezne</button>
-        <button id="saveCookieSettings" type="button">Spremi odabir</button>
-        <button id="modalAcceptCookies" class="primary-btn" type="button">Prihvati sve</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ═══════════════════════════════════════════════════════════
        GENERIC MODAL (privacy / cookies text)

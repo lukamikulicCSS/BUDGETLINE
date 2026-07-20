@@ -675,7 +675,7 @@ footer button {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   12.  COOKIE BANNER & MODAL
+   12.  COOKIE BANNER (pojednostavljena verzija)
    ═══════════════════════════════════════════════════════════════ */
 
 .cookie-banner {
@@ -691,8 +691,9 @@ footer button {
   justify-content: space-between;
   gap: 25px;
   box-shadow: 0 20px 70px rgba(0,30,60,.22);
-  transition: opacity .35s ease, transform .35s ease, visibility .35s ease;
+  transition: opacity .35s ease, transform .35s ease;
 }
+
 .cookie-banner.hide {
   opacity: 0;
   transform: translateY(28px);
@@ -710,8 +711,7 @@ footer button {
   justify-content: flex-end;
 }
 
-.cookie-actions button,
-.cookie-modal-actions button {
+.cookie-actions button {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 12px 18px;
@@ -720,137 +720,14 @@ footer button {
   font-weight: 800;
   cursor: pointer;
 }
-.cookie-actions button:hover,
-.cookie-modal-actions button:hover { border-color: #0e9fd2; }
 
-.cookie-actions .primary-btn,
-.cookie-modal-actions .primary-btn {
+.cookie-actions button:hover { border-color: #0e9fd2; }
+
+.cookie-actions .primary-btn {
   border: 0;
   background: linear-gradient(135deg, #0fa7da, #42d4f3);
   color: #03223c;
-}
-
-/* ── cookie modal ── */
-body.modal-open { overflow: hidden; }
-
-.cookie-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(1,17,31,.72);
-  display: grid;
-  place-content: center;
-  padding: 20px;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity .25s ease, visibility .25s ease;
-  backdrop-filter: blur(8px);
-}
-.cookie-modal.open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.cookie-modal-card {
-  position: relative;
-  width: min(720px, calc(100vw - 32px));
-  max-height: 90vh;
-  overflow: auto;
-  background: #fff;
-  border-radius: 28px;
-  padding: 38px;
-  box-shadow: 0 30px 100px rgba(0,20,40,.35);
-  transform: translateY(22px) scale(.98);
-  transition: transform .3s ease;
-}
-.cookie-modal.open .cookie-modal-card { transform: none; }
-
-.cookie-modal-card h2 {
-  font-size: clamp(32px, 5vw, 50px);
-  letter-spacing: -.04em;
-  margin: 10px 0 12px;
-}
-
-.cookie-intro {
-  color: var(--muted);
-  line-height: 1.7;
-  margin: 0 45px 24px 0;
-}
-
-.cookie-modal-close {
-  position: absolute;
-  right: 20px; top: 16px;
-  width: 42px; height: 42px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #fff;
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.cookie-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 22px 0;
-  border-top: 1px solid var(--line);
-}
-.cookie-option:last-of-type { border-bottom: 1px solid var(--line); }
-.cookie-option strong { font-size: 17px; }
-.cookie-option p {
-  color: var(--muted);
-  line-height: 1.55;
-  margin: 6px 0 0;
-  max-width: 530px;
-}
-
-/* toggle switch */
-.switch {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  width: 54px; height: 30px;
-}
-.switch input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.switch span {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: #c9d7df;
-  cursor: pointer;
-  transition: .25s;
-}
-.switch span::before {
-  content: "";
-  position: absolute;
-  width: 22px; height: 22px;
-  left: 4px; top: 4px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 7px rgba(0,0,0,.2);
-  transition: .25s;
-}
-.switch input:checked + span { background: #0e9fd2; }
-.switch input:checked + span::before { transform: translateX(24px); }
-.switch input:disabled + span { opacity: .65; cursor: not-allowed; }
-
-.cookie-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 28px;
-}
-
-/* ═══════════════════════════════════════════════════════════════
+}/* ═══════════════════════════════════════════════════════════════
    13.  GENERIC MODAL (privacy / cookies text)
    ═══════════════════════════════════════════════════════════════ */
 
