@@ -679,6 +679,7 @@ footer button {
    ═══════════════════════════════════════════════════════════════ */
 
 .cookie-banner {
+  display: none;  /* DODAJTE OVO — početno skriven */
   position: fixed;
   left: 20px; right: 20px; bottom: 20px;
   z-index: 80;

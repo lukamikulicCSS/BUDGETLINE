@@ -76,6 +76,10 @@ $$('.service-card').forEach(card => {
    6.  COOKIE BANNER — pojednostavljena verzija
    ═══════════════════════════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════════════════════════
+   6.  COOKIE BANNER
+   ═══════════════════════════════════════════════════════════════ */
+
 const cookieBanner = document.getElementById('cookieBanner');
 const CONSENT_KEY = 'bl_cookie_consent';
 
@@ -86,11 +90,7 @@ function cookiesAccepted() {
 
 function hideCookieBanner() {
     if (!cookieBanner) return;
-    cookieBanner.classList.add('hide');
-    setTimeout(() => {
-        cookieBanner.hidden = true;
-        cookieBanner.classList.remove('hide');
-    }, 350);
+    cookieBanner.style.display = 'none';
 }
 
 function acceptCookies() {
@@ -111,20 +111,19 @@ function clearCookieData() {
         sessionStorage.removeItem('bl_admin');
     } catch { }
     if (cookieBanner) {
-        cookieBanner.hidden = false;
-        cookieBanner.classList.remove('hide');
+        cookieBanner.style.display = 'flex';
     }
     alert('Privola i lokalna analitika su obrisane.');
 }
 
+// Prikaži banner ako korisnik još nije dao privolu
 if (cookieBanner && !cookiesAccepted()) {
-    cookieBanner.hidden = false;
+    cookieBanner.style.display = 'flex';
 }
 
 document.getElementById('acceptCookies')?.addEventListener('click', acceptCookies);
 document.getElementById('rejectCookies')?.addEventListener('click', rejectCookies);
 document.getElementById('clearCookies')?.addEventListener('click', clearCookieData);
-
 /* ═══════════════════════════════════════════════════════════════
    7.  LOCAL ANALYTICS  (privacy-first, opt-in)
    ═══════════════════════════════════════════════════════════════ */

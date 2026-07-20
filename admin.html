@@ -1,1 +1,128 @@
-<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BUDGT LINE Admin</title><link rel="stylesheet" href="styles.css"><style>body{min-height:100vh;background:#edf7fc;padding:50px}.admin{max-width:1100px;margin:auto}.login,.dashboard{background:#fff;border-radius:25px;padding:30px;box-shadow:0 20px 60px rgba(0,40,70,.12)}.dashboard{display:none}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:25px 0}.stat{background:#eaf8ff;padding:24px;border-radius:18px}.stat strong{display:block;font-size:36px;color:#075d93}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #d6e8f1}input{padding:13px;border:1px solid #bdd9e7;border-radius:10px;width:100%;margin:7px 0 15px}.actions{display:flex;gap:10px;flex-wrap:wrap}.note{color:#64788c}.back{display:inline-block;margin-bottom:20px}@media(max-width:700px){body{padding:20px}.stats{grid-template-columns:1fr}table{font-size:12px}}</style></head><body><main class="admin"><a class="back" href="index.html">← Povratak na stranicu</a><section class="login" id="login"><img src="assets/logo.png" alt="BUDGT LINE" style="width:260px"><h1 style="font-size:42px;color:#071c33">Admin analitika</h1><p class="note">Demo pristup: admin adresa je <b>barbaragrabovac@gmail.com</b>, PIN <b>2273</b>. Za produkciju obavezno uvesti pravi backend i sigurnu autentifikaciju.</p><label>E-mail<input id="email" type="email"></label><label>PIN<input id="pin" type="password"></label><button class="primary-btn" id="loginBtn">Prijava</button><p id="loginMsg"></p></section><section class="dashboard" id="dashboard"><h1 style="font-size:48px;color:#071c33">Pregled analitike</h1><div class="stats"><div class="stat"><small>Posjeti</small><strong id="visits">0</strong></div><div class="stat"><small>Događaji</small><strong id="events">0</strong></div><div class="stat"><small>Upiti</small><strong id="leads">0</strong></div></div><h2>Zadnji događaji</h2><div style="overflow:auto"><table><thead><tr><th>Vrijeme</th><th>Tip</th><th>Detalji</th></tr></thead><tbody id="eventRows"></tbody></table></div><h2>Zaprimljeni upiti</h2><div style="overflow:auto"><table><thead><tr><th>Vrijeme</th><th>Ime</th><th>Tvrtka</th><th>Usluga</th><th>E-mail</th></tr></thead><tbody id="leadRows"></tbody></table></div><div class="actions"><button class="primary-btn" id="exportBtn">Izvezi JSON</button><button id="clearBtn" style="padding:14px;border-radius:999px;border:1px solid #c9dce7;background:#fff">Obriši demo podatke</button></div></section></main><script>const $=s=>document.querySelector(s);$('#loginBtn').onclick=()=>{if($('#email').value.trim().toLowerCase()==='barbaragrabovac@gmail.com'&&$('#pin').value==='2273'){sessionStorage.setItem('bl_admin','1');show()}else $('#loginMsg').textContent='Pogrešan e-mail ili PIN.'};function show(){if(sessionStorage.getItem('bl_admin')!=='1')return;$('#login').style.display='none';$('#dashboard').style.display='block';render()}function render(){const a=JSON.parse(localStorage.getItem('bl_analytics')||'{"visits":0,"events":[]}'),l=JSON.parse(localStorage.getItem('bl_leads')||'[]');$('#visits').textContent=a.visits||0;$('#events').textContent=a.events.length;$('#leads').textContent=l.length;$('#eventRows').innerHTML=a.events.slice().reverse().slice(0,50).map(e=>`<tr><td>${new Date(e.time).toLocaleString('hr-HR')}</td><td>${e.type}</td><td>${JSON.stringify(e.meta||{})}</td></tr>`).join('');$('#leadRows').innerHTML=l.slice().reverse().map(e=>`<tr><td>${new Date(e.time).toLocaleString('hr-HR')}</td><td>${e.name||''}</td><td>${e.company||''}</td><td>${e.service||''}</td><td>${e.email||''}</td></tr>`).join('')}$('#exportBtn').onclick=()=>{const data={analytics:JSON.parse(localStorage.getItem('bl_analytics')||'{}'),leads:JSON.parse(localStorage.getItem('bl_leads')||'[]')};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='budgt-line-analitika.json';a.click()};$('#clearBtn').onclick=()=>{if(confirm('Obrisati sve lokalne demo podatke?')){localStorage.removeItem('bl_analytics');localStorage.removeItem('bl_leads');render()}};show();</script></body></html>
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Analitika | BUDGT LINE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --navy:#071c33; --blue:#0a5fa8; --sky:#16bce8; --text:#10283f; --muted:#64788c; --line:#cfe4f1; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:Manrope,Arial,sans-serif; color:var(--text); background:#f8fcff; }
+    .container { max-width:900px; margin:0 auto; padding:40px 20px; }
+    h1 { font-size:32px; margin-bottom:10px; }
+    p { color:var(--muted); }
+    .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:28px; margin:20px 0; }
+    .card h2 { font-size:20px; margin-top:0; }
+    .stat { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); }
+    .stat:last-child { border-bottom:none; }
+    .back { display:inline-block; margin-top:20px; color:var(--blue); font-weight:700; }
+    .empty { color:var(--muted); font-style:italic; }
+
+    /* Login form */
+    .login-box { max-width:400px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:24px; padding:40px; text-align:center; }
+    .login-box h2 { margin-top:0; font-size:24px; }
+    .login-box input { width:100%; padding:14px; border:1px solid var(--line); border-radius:12px; font-size:16px; margin:16px 0; }
+    .login-box input:focus { border-color:#0c9ed4; outline:none; box-shadow:0 0 0 3px #dff6ff; }
+    .login-box button { width:100%; padding:14px; border:0; border-radius:999px; background:linear-gradient(135deg,#0fa7da,#42d4f3); color:#03223c; font-weight:800; font-size:16px; cursor:pointer; }
+    .login-box button:hover { opacity:.9; }
+    .login-box .error { color:#bd2c2c; font-size:14px; margin-top:10px; min-height:20px; }
+    .logout-btn { background:#fff; border:1px solid var(--line); padding:10px 20px; border-radius:999px; cursor:pointer; font-weight:700; margin-bottom:20px; }
+    .logout-btn:hover { border-color:#0e9fd2; }
+    .hidden { display:none !important; }
+  </style>
+<base target="_blank">
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-box">
+    <h2>🔒 Admin Analitika</h2>
+    <p>Unesite lozinku za pristup.</p>
+    <input type="password" id="passwordInput" placeholder="Lozinka" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button onclick="checkPassword()">Prijavi se</button>
+    <div class="error" id="loginError"></div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="adminDashboard" class="hidden">
+    <div class="container">
+      <button class="logout-btn" onclick="logout()">🚪 Odjava</button>
+      <h1>Admin Analitika</h1>
+      <p>Pregled lokalne analitike pohranjene u pregledniku.</p>
+
+      <div class="card">
+        <h2>Posjete</h2>
+        <div id="visits">Učitavanje...</div>
+      </div>
+
+      <div class="card">
+        <h2>Događaji</h2>
+        <div id="events">Učitavanje...</div>
+      </div>
+
+      <a class="back" href="index.html">← Natrag na početnu</a>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // POSTAVITE LOZINKU OVDJE
+    // ============================================
+    const ADMIN_PASSWORD = "BL-BG170391";
+    // ============================================
+
+    const SESSION_KEY = 'admin_logged_in';
+
+    function checkPassword() {
+      const input = document.getElementById('passwordInput').value;
+      const error = document.getElementById('loginError');
+
+      if (input === ADMIN_PASSWORD) {
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        showDashboard();
+      } else {
+        error.textContent = 'Netočna lozinka. Pokušajte ponovno.';
+        document.getElementById('passwordInput').value = '';
+        document.getElementById('passwordInput').focus();
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      loadAnalytics();
+    }
+
+    function logout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('adminDashboard').classList.add('hidden');
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('loginError').textContent = '';
+    }
+
+    function loadAnalytics() {
+      const data = JSON.parse(localStorage.getItem('bl_analytics') || '{"visits":0,"events":[]}');
+      document.getElementById('visits').textContent = data.visits || 0;
+
+      const eventsDiv = document.getElementById('events');
+      if (!data.events || data.events.length === 0) {
+        eventsDiv.innerHTML = '<p class="empty">Nema zapisanih događaja.</p>';
+      } else {
+        eventsDiv.innerHTML = data.events.slice(-20).reverse().map(e => 
+          `<div class="stat"><span>${e.type}</span><small>${new Date(e.time).toLocaleString('hr')}</small></div>`
+        ).join('');
+      }
+    }
+
+    // Provjeri je li korisnik već prijavljen
+    if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+      showDashboard();
+    }
+  </script>
+
+</body>
+</html>
