@@ -53,6 +53,7 @@ button, input, select, textarea { font: inherit; }
   width: min(520px, 80vw);
   filter: brightness(0) invert(1);
   animation: loaderGlow 2s ease-in-out infinite alternate;
+  color-scheme: only light;
 }
 
 .loader p {
@@ -125,7 +126,7 @@ button, input, select, textarea { font: inherit; }
   color: #fff;
 }
 
-.brand img { width: 190px; filter: brightness(0) invert(1); }
+.brand img { width: 190px; filter: brightness(0) invert(1); color-scheme: only light; }
 
 .desktop-nav {
   display: flex;
@@ -600,7 +601,9 @@ footer {
   width: 75px;
   background: #fff;
   padding: 8px;
+  color-scheme: only light;
 }
+
 .footer-brand > div { display: flex; align-items: center; gap: 16px; }
 .footer-brand p {
   color: #91acb9;
