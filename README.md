@@ -23,7 +23,6 @@ Zatim otvorite `http://localhost:8000`.
 
 ## Admin demo
 - E-mail: `barbaragrabovac@gmail.com`
-- PIN: `2273`
 
 Važno: statička HTML stranica ne može sigurno čuvati admin lozinku, slati SMS kodove ni slati obrazac e-mailom bez vanjskog servisa ili backenda. Trenutna verzija je potpuno funkcionalan front-end prototip. Za produkciju spojite:
 - obrazac na vlastiti backend, Formspree, EmailJS ili sličan servis
