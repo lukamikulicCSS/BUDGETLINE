@@ -87,7 +87,11 @@ app.use(
     })
 );
 
-app.use(cors());
+app.use(cors({
+    origin: ['http://localhost:5500', 'http://127.0.0.1:5500', 'http://localhost:3000'],
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
 
 app.use(
     express.json({
@@ -141,8 +145,26 @@ const auth = (req, res, next) => {
 };
 
 // Spremanje kontaktnog upita.
+const formLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    message: { error: 'Previše upita. Pokušajte kasnije.' }
+});
+
 app.post('/api/leads', (req, res) => {
     console.log('Primljen kontaktni upit:', req.body);
+    console.log('Name:', req.body.name);
+    console.log('Company:', req.body.company);
+    console.log('Email:', req.body.email);
+    console.log('Phone:', req.body.phone);
+    console.log('Service:', req.body.service);
+    console.log('Message:', req.body.message);
+
+    const escapeHtml = (text) => String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
     const lead = {
         name: clean(req.body.name),
@@ -150,8 +172,8 @@ app.post('/api/leads', (req, res) => {
         email: clean(req.body.email).toLowerCase(),
         phone: clean(req.body.phone),
         service: clean(req.body.service),
-        message: clean(req.body.message)
-    };
+        message: escapeHtml(clean(req.body.message))
+    } 
 
     if (
         !lead.name ||

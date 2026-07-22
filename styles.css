@@ -41,11 +41,19 @@ button, input, select, textarea { font: inherit; }
   display: grid;
   place-content: center;
   text-align: center;
-  transition: opacity .8s ease, visibility .8s;
+  transition: opacity 1.2s ease, visibility 1.2s;
 }
-.loader.hide { opacity: 0; visibility: hidden; }
 
-.loader-logo { width: min(520px, 80vw); }
+.loader.hide {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader-logo {
+  width: min(520px, 80vw);
+  filter: brightness(0) invert(1);
+  animation: loaderGlow 2s ease-in-out infinite alternate;
+}
 
 .loader p {
   font-size: clamp(34px, 5vw, 68px);
@@ -53,8 +61,53 @@ button, input, select, textarea { font: inherit; }
   letter-spacing: -.035em;
   margin: 22px 0 0;
 }
-.loader-name span { color: #163d5d; }
-.loader-name strong { color: #08a9d4; font-weight: 800; }
+
+.loader-name span {
+  color: #163d5d;
+  text-shadow: 0 0 20px rgba(22, 188, 232, 0.4);
+}
+
+.loader-name strong {
+  color: #08a9d4;
+  font-weight: 800;
+  text-shadow: 0 0 20px rgba(22, 188, 232, 0.6);
+}
+
+@keyframes loaderGlow {
+  from {
+    filter: drop-shadow(0 0 5px rgba(22, 188, 232, 0.3));
+  }
+  to {
+    filter: drop-shadow(0 0 25px rgba(22, 188, 232, 0.7));
+  }
+}
+
+/* DARK MODE - kada je uključen na Androidu */
+@media (prefers-color-scheme: dark) {
+  .loader {
+    background: #071c33;
+  }
+  
+  .loader-logo {
+    filter: brightness(0) invert(1);
+    animation: loaderGlow 2s ease-in-out infinite alternate;
+  }
+  
+  /* BUDGET LINE tekst u logu — postaje bijeli */
+  .loader-logo[src*="logo"] {
+    filter: brightness(0) invert(1) !important;
+  }
+  
+  .loader-name span {
+    color: #ffffff !important;
+    text-shadow: 0 0 20px rgba(22, 188, 232, 0.6);
+  }
+  
+  .loader-name strong {
+    color: #16bce8 !important;
+    text-shadow: 0 0 20px rgba(22, 188, 232, 0.9);
+  }
+}
 
 /* ═══════════════════════════════════════════════════════════════
    2.  HEADER & NAVIGATION
@@ -456,6 +509,7 @@ h2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+  align-items: start;
 }
 
 .quote-form label {
@@ -663,6 +717,7 @@ footer button {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+  
 }
 .quick-questions button {
   border: 1px solid #baddeb;
@@ -673,7 +728,36 @@ footer button {
   color: #0b527e;
   cursor: pointer;
 }
-
+.chat-input {
+  display: flex;
+  gap: 10px;
+  padding: 15px;
+  background: #edf8ff;
+  border-top: 1px solid #d7ebf5;
+}
+.chat-input input {
+  flex: 1;
+  width: 100%;
+  border: 1px solid #c6ddea;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  outline: none;
+  font-size: 14px;
+}
+.chat-input input:focus {
+  border-color: #0c9ed4;
+  box-shadow: 0 0 0 3px #dff6ff;
+}
+.chat-input button {
+  border: 0;
+  background: #0b659e;
+  color: #fff;
+  width: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 16px;
+}
 /* ═══════════════════════════════════════════════════════════════
    12.  COOKIE BANNER (pojednostavljena verzija)
    ═══════════════════════════════════════════════════════════════ */

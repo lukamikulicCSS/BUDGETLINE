@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="BUDGT LINE — računovodstvo i knjigovodstvo za obrte, tvrtke i udruge.">
-  <title>BUDGT LINE | Računovodstvo i knjigovodstvo</title>
+  <meta name="description" content="BUDGET LINE — računovodstvo i knjigovodstvo za obrte, tvrtke i udruge.">
+  <title>BUDGET LINE | Računovodstvo i knjigovodstvo</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
        LOADER
        ═══════════════════════════════════════════════════════════ -->
   <div id="loader" class="loader" aria-live="polite">
-    <img src="assets/logo.png" alt="BUDGT LINE" class="loader-logo">
+    <img src="assets/logo.png" alt="BUDGET LINE" class="loader-logo">
     <p class="loader-name"><span>Barbara</span> <strong>Grabovac</strong></p>
   </div>
 
@@ -26,8 +26,8 @@
        HEADER
        ═══════════════════════════════════════════════════════════ -->
   <header class="site-header" id="top">
-    <a class="brand" href="#top" aria-label="BUDGT LINE početna">
-      <img src="assets/logo.png" alt="BUDGT LINE logo">
+    <a class="brand" href="#top" aria-label="BUDGET LINE početna">
+      <img src="assets/logo.png" alt="BUDGET LINE logo">
     </a>
 
     <nav class="desktop-nav" aria-label="Glavna navigacija">
@@ -66,7 +66,7 @@
 
       <div class="hero-content reveal">
         <span class="eyebrow">RAČUNOVODSTVO KOJE PRATI VAŠ RAST</span>
-        <h1>Brojke pod kontrolom.<br><em>Vi vodite posao.</em></h1>
+        <h1>Računovodstvo pod kontrolom.<br><em>Vi vodite posao.</em></h1>
         <p>Jasno, pravovremeno i pouzdano računovodstvo za obrte, trgovačka društva, udruge i druge poslovne subjekte.</p>
         <div class="hero-actions">
           <a class="primary-btn" href="#kontakt">Zatraži ponudu</a>
@@ -262,7 +262,7 @@
         </div>
       </div>
 
-      <form id="quoteForm" class="quote-form reveal" novalidate>
+<form id="quoteForm" class="quote-form reveal" novalidate>
         <div class="form-row">
           <label>
             Ime i prezime
@@ -281,22 +281,9 @@
           </label>
           <label>
             Broj telefona
-            <div class="phone-wrap">
-              <input type="tel" name="phone" required autocomplete="tel">
-              <button type="button" id="sendCode">Potvrdi</button>
-            </div>
-            <small id="phoneStatus">Potvrda broja je obavezna.</small>
+            <input type="tel" name="phone" required autocomplete="tel" placeholder="+385 99 797 2273">
+            <small id="phoneStatus">Unesite broj u međunarodnom formatu.</small>
           </label>
-        </div>
-
-        <div id="otpBox" class="otp-box" hidden>
-          <label>
-            Unesite kod
-            <input id="otpInput" inputmode="numeric" maxlength="6" placeholder="------">
-          </label>
-          <button type="button" id="verifyCode">Potvrdi kod</button>
-          <small>Demo verzija prikazuje kod na zaslonu; u produkciji se spaja SMS servis.</small>
-          <p id="otpDisplay" style="font-weight:800;color:#0b659e;margin:0;"></p>
         </div>
 
         <label>
@@ -343,11 +330,11 @@
   <footer>
     <div class="footer-brand">
       <div>
-        <img src="assets/logo.png" alt="BUDGT LINE">
+        <img src="assets/logo.png" alt="BUDGET LINE">
         <h3>Barbara Grabovac</h3>
       </div>
       <p>Računovodstvena i knjigovodstvena podrška za urednije poslovanje i sigurnije odluke.</p>
-      <small>BUDGT LINE j.d.o.o. · OIB 45239243925 · MBS 060470291</small>
+      <small>BUDGET LINE j.d.o.o. · OIB 45239243925 · MBS 060470291</small>
     </div>
 
     <div>
@@ -359,16 +346,18 @@
 
     <div class="footer-map">
       <iframe
-        title="Lokacija BUDGT LINE"
+        title="Lokacija BUDGET LINE"
         loading="lazy"
         src="https://www.google.com/maps?q=Ulica%20Kralja%20Zvonimira%2038%20Imotski&output=embed">
       </iframe>
     </div>
 
-    <div class="copyright">
-      © <span id="year"></span> BUDGT LINE. Sva prava pridržana.
-      <a href="admin.html">Admin analitika</a>
+   <div class="copyright">
+      © <span id="year"></span> BUDGET LINE. Sva prava pridržana.
     </div>
+    
+    <!-- Diskretan pristup admin panelu — dvostruki klik na logo u footeru -->
+    <div id="adminAccess" style="position: fixed; bottom: 0; right: 0; width: 1px; height: 1px; opacity: 0; cursor: default;" data-admin-trigger></div>
   </footer>
 
   <!-- ═══════════════════════════════════════════════════════════
@@ -378,10 +367,10 @@
     💬 <span>Trebate pomoć?</span>
   </button>
 
-  <aside class="chat" aria-hidden="true">
+   <aside class="chat" aria-hidden="true">
     <header>
       <div>
-        <strong>BUDGT asistent</strong>
+        <strong>BUDGET LINE asistent</strong>
         <small>Odgovara odmah</small>
       </div>
       <button aria-label="Zatvori chat" type="button">×</button>
@@ -390,6 +379,10 @@
       <div class="bot-msg">Pozdrav! Kako vam mogu pomoći?</div>
     </div>
     <div class="quick-questions" id="quickQuestions"></div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Napišite pitanje..." maxlength="200">
+      <button id="chatSend" type="button">➤</button>
+    </div>
   </aside>
 
   <!-- ═══════════════════════════════════════════════════════════
