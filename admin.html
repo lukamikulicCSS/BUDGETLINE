@@ -3,35 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin Analitika | BUDGT LINE</title>
+  <meta name="color-scheme" content="light">
+  <title>Admin Analitika | BUDGET LINE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root { --navy:#071c33; --blue:#0a5fa8; --sky:#16bce8; --text:#10283f; --muted:#64788c; --line:#cfe4f1; }
+    :root {
+      color-scheme: light;
+      --navy:#071c33; --blue:#0a5fa8; --sky:#16bce8; --text:#10283f; --muted:#64788c; --line:#cfe4f1;
+      --good:#0f9d58; --bad:#bd2c2c;
+    }
     * { box-sizing: border-box; }
+    html, body { color-scheme: light; }
     body { margin:0; font-family:Manrope,Arial,sans-serif; color:var(--text); background:#f8fcff; }
-    .container { max-width:900px; margin:0 auto; padding:40px 20px; }
-    h1 { font-size:32px; margin-bottom:10px; }
-    p { color:var(--muted); }
-    .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:28px; margin:20px 0; }
-    .card h2 { font-size:20px; margin-top:0; }
-    .stat { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); }
-    .stat:last-child { border-bottom:none; }
-    .back { display:inline-block; margin-top:20px; color:var(--blue); font-weight:700; }
-    .empty { color:var(--muted); font-style:italic; }
+    .container { max-width:1080px; margin:0 auto; padding:40px 20px 80px; }
+    h1 { font-size:32px; margin:0 0 6px; }
+    h2 { font-size:18px; margin:0 0 4px; }
+    p { color:var(--muted); margin:0; }
+    .top-row { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap; margin-bottom:28px; }
+    .actions { display:flex; gap:10px; }
+    .btn { border:1px solid var(--line); background:#fff; padding:10px 18px; border-radius:999px; cursor:pointer; font-weight:700; font-size:14px; color:var(--text); }
+    .btn:hover { border-color:#0e9fd2; }
+    .btn.primary { background:linear-gradient(135deg,#0fa7da,#42d4f3); border:0; color:#03223c; }
+
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+    .kpi { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px; }
+    .kpi span { display:block; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:8px; }
+    .kpi strong { font-size:32px; }
+    .kpi small { display:block; color:var(--muted); margin-top:4px; font-size:13px; }
+
+    .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:26px; margin-bottom:20px; }
+    .card-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px; flex-wrap:wrap; gap:6px; }
+
+    .chart { display:flex; align-items:flex-end; gap:3px; height:140px; overflow-x:auto; padding-bottom:4px; }
+    .chart .bar-wrap { flex:1 0 auto; min-width:8px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+    .chart .bar { width:100%; min-width:8px; background:linear-gradient(180deg,#42d4f3,#0a5fa8); border-radius:3px 3px 0 0; transition:.2s; }
+    .chart .bar:hover { opacity:.75; }
+    .chart-legend { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px; }
+
+    .bar-list { display:flex; flex-direction:column; gap:10px; }
+    .bar-list .row { display:grid; grid-template-columns:140px 1fr 46px; align-items:center; gap:10px; font-size:14px; }
+    .bar-list .row .label { color:var(--text); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bar-list .track { background:#eef6fb; border-radius:999px; height:10px; overflow:hidden; }
+    .bar-list .fill { height:100%; background:linear-gradient(90deg,#0a5fa8,#16bce8); border-radius:999px; }
+    .bar-list .count { text-align:right; color:var(--muted); font-weight:700; }
+
+    .chat-list { display:flex; flex-direction:column; gap:10px; max-height:340px; overflow-y:auto; }
+    .chat-item { border-bottom:1px solid var(--line); padding-bottom:10px; }
+    .chat-item:last-child { border-bottom:none; }
+    .chat-item .q { font-size:14px; }
+    .chat-item .t { font-size:12px; color:var(--muted); margin-top:2px; }
+
+    .empty { color:var(--muted); font-style:italic; padding:20px 0; text-align:center; }
+    .setup-notice { background:#fff8e6; border:1px solid #f0dca0; color:#6b5300; border-radius:16px; padding:20px 24px; margin-bottom:24px; font-size:14px; line-height:1.6; }
+    .setup-notice code { background:#fff; border:1px solid #f0dca0; padding:1px 6px; border-radius:6px; }
 
     /* Login form */
-    .login-box { max-width:400px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:24px; padding:40px; text-align:center; }
+    .login-box { max-width:400px; margin:80px auto; background:#fff; border:1px solid var(--line); border-radius:24px; padding:40px; text-align:center; }
     .login-box h2 { margin-top:0; font-size:24px; }
     .login-box input { width:100%; padding:14px; border:1px solid var(--line); border-radius:12px; font-size:16px; margin:16px 0; }
     .login-box input:focus { border-color:#0c9ed4; outline:none; box-shadow:0 0 0 3px #dff6ff; }
     .login-box button { width:100%; padding:14px; border:0; border-radius:999px; background:linear-gradient(135deg,#0fa7da,#42d4f3); color:#03223c; font-weight:800; font-size:16px; cursor:pointer; }
     .login-box button:hover { opacity:.9; }
-    .login-box .error { color:#bd2c2c; font-size:14px; margin-top:10px; min-height:20px; }
-    .logout-btn { background:#fff; border:1px solid var(--line); padding:10px 20px; border-radius:999px; cursor:pointer; font-weight:700; margin-bottom:20px; }
-    .logout-btn:hover { border-color:#0e9fd2; }
+    .login-box button:disabled { opacity:.6; cursor:default; }
+    .login-box .error { color:var(--bad); font-size:14px; margin-top:10px; min-height:20px; }
+    .back { display:inline-block; margin-top:8px; color:var(--blue); font-weight:700; font-size:14px; }
     .hidden { display:none !important; }
+    .spin { display:inline-block; width:16px; height:16px; border:2px solid #cfe4f1; border-top-color:#0a5fa8; border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; margin-right:8px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
   </style>
 <base target="_blank">
 </head>
@@ -42,25 +82,66 @@
     <h2>🔒 Admin Analitika</h2>
     <p>Unesite lozinku za pristup.</p>
     <input type="password" id="passwordInput" placeholder="Lozinka" onkeydown="if(event.key==='Enter')checkPassword()">
-    <button onclick="checkPassword()">Prijavi se</button>
+    <button id="loginBtn" onclick="checkPassword()">Prijavi se</button>
     <div class="error" id="loginError"></div>
+    <a class="back" href="index.html">← Natrag na početnu</a>
   </div>
 
   <!-- ADMIN DASHBOARD -->
   <div id="adminDashboard" class="hidden">
     <div class="container">
-      <button class="logout-btn" onclick="logout()">🚪 Odjava</button>
-      <h1>Admin Analitika</h1>
-      <p>Pregled lokalne analitike pohranjene u pregledniku.</p>
-
-      <div class="card">
-        <h2>Posjete</h2>
-        <div id="visits">Učitavanje...</div>
+      <div class="top-row">
+        <div>
+          <h1>Admin Analitika</h1>
+          <p>Pregled posjeta, upita i interesa posjetitelja — BUDGET LINE.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" onclick="loadStats()">↻ Osvježi</button>
+          <button class="btn" onclick="logout()">🚪 Odjava</button>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>Događaji</h2>
-        <div id="events">Učitavanje...</div>
+      <div id="setupNotice" class="setup-notice hidden">
+        Baza podataka za analitiku (Vercel KV) još nije spojena na projekt, pa još nema podataka za prikaz.
+        U Vercel dashboardu otvori <strong>Storage → Create Database → KV</strong>, spoji ju na ovaj projekt
+        i dodaj varijablu okoline <code>ADMIN_PASSWORD</code> u <strong>Settings → Environment Variables</strong>.
+        Nakon toga podaci će se automatski skupljati sa svake posjete.
+      </div>
+
+      <div id="statsWrap">
+        <div class="kpi-grid">
+          <div class="kpi"><span>Ukupno posjeta</span><strong id="kpiVisits">–</strong></div>
+          <div class="kpi"><span>Ukupno upita</span><strong id="kpiLeads">–</strong><small>Poslani upiti za ponudu</small></div>
+          <div class="kpi"><span>Konverzija</span><strong id="kpiConversion">–</strong><small>Upiti / posjete</small></div>
+          <div class="kpi"><span>Chat pitanja</span><strong id="kpiChat">–</strong></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Posjete — zadnjih 30 dana</h2></div>
+          <div class="chart" id="visitsChart"></div>
+          <div class="chart-legend" id="visitsLegend"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Upiti za ponudu — zadnjih 30 dana</h2></div>
+          <div class="chart" id="leadsChart"></div>
+          <div class="chart-legend" id="leadsLegend"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Najtraženije usluge</h2><p>Prema upitima poslanim putem obrasca</p></div>
+          <div class="bar-list" id="servicesList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Najposjećenije stranice / sekcije</h2></div>
+          <div class="bar-list" id="pagesList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Zadnja pitanja u chatu</h2><p>Pomaže uočiti što posjetitelje najviše zanima</p></div>
+          <div class="chat-list" id="chatList"></div>
+        </div>
       </div>
 
       <a class="back" href="index.html">← Natrag na početnu</a>
@@ -68,20 +149,31 @@
   </div>
 
   <script>
-    // ============================================
-    // POSTAVITE LOZINKU OVDJE
-    // ============================================
-    const ADMIN_PASSWORD = "BL-BG170391";
-    // ============================================
+    const SESSION_KEY = 'admin_pw';
 
-    const SESSION_KEY = 'admin_logged_in';
+    function esc(str) {
+      const d = document.createElement('div');
+      d.textContent = str == null ? '' : String(str);
+      return d.innerHTML;
+    }
 
-    function checkPassword() {
+    async function checkPassword() {
       const input = document.getElementById('passwordInput').value;
       const error = document.getElementById('loginError');
+      const btn = document.getElementById('loginBtn');
+      if (!input) return;
 
-      if (input === ADMIN_PASSWORD) {
-        sessionStorage.setItem(SESSION_KEY, 'true');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin"></span>Provjera...';
+      error.textContent = '';
+
+      const ok = await fetchStats(input);
+
+      btn.disabled = false;
+      btn.textContent = 'Prijavi se';
+
+      if (ok) {
+        try { sessionStorage.setItem(SESSION_KEY, input); } catch {}
         showDashboard();
       } else {
         error.textContent = 'Netočna lozinka. Pokušajte ponovno.';
@@ -93,35 +185,141 @@
     function showDashboard() {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('adminDashboard').classList.remove('hidden');
-      loadAnalytics();
     }
 
     function logout() {
-      sessionStorage.removeItem(SESSION_KEY);
+      try { sessionStorage.removeItem(SESSION_KEY); } catch {}
       document.getElementById('loginScreen').classList.remove('hidden');
       document.getElementById('adminDashboard').classList.add('hidden');
       document.getElementById('passwordInput').value = '';
       document.getElementById('loginError').textContent = '';
     }
 
-    function loadAnalytics() {
-      const data = JSON.parse(localStorage.getItem('bl_analytics') || '{"visits":0,"events":[]}');
-      document.getElementById('visits').textContent = data.visits || 0;
+    let lastData = null;
 
-      const eventsDiv = document.getElementById('events');
-      if (!data.events || data.events.length === 0) {
-        eventsDiv.innerHTML = '<p class="empty">Nema zapisanih događaja.</p>';
-      } else {
-        eventsDiv.innerHTML = data.events.slice(-20).reverse().map(e => 
-          `<div class="stat"><span>${e.type}</span><small>${new Date(e.time).toLocaleString('hr')}</small></div>`
-        ).join('');
+    async function fetchStats(password) {
+      try {
+        const resp = await fetch('/api/stats', {
+          headers: { 'x-admin-password': password }
+        });
+        if (resp.status === 401) return false;
+        if (!resp.ok) {
+          document.getElementById('loginError').textContent = 'Greška servera. Pokušajte kasnije.';
+          return false;
+        }
+        const data = await resp.json();
+        lastData = data;
+        render(data);
+        return true;
+      } catch (e) {
+        document.getElementById('loginError').textContent = 'Nema veze sa serverom.';
+        return false;
       }
     }
 
-    // Provjeri je li korisnik već prijavljen
-    if (sessionStorage.getItem(SESSION_KEY) === 'true') {
-      showDashboard();
+    async function loadStats() {
+      let pw;
+      try { pw = sessionStorage.getItem(SESSION_KEY); } catch {}
+      if (!pw) { logout(); return; }
+      await fetchStats(pw);
     }
+
+    function render(data) {
+      const setupNotice = document.getElementById('setupNotice');
+      const statsWrap = document.getElementById('statsWrap');
+
+      if (data.ok === false && data.reason === 'kv_not_configured') {
+        setupNotice.classList.remove('hidden');
+        statsWrap.classList.add('hidden');
+        return;
+      }
+      setupNotice.classList.add('hidden');
+      statsWrap.classList.remove('hidden');
+
+      document.getElementById('kpiVisits').textContent = data.visitsTotal.toLocaleString('hr');
+      document.getElementById('kpiLeads').textContent = data.leadsTotal.toLocaleString('hr');
+      document.getElementById('kpiConversion').textContent = data.conversionRate + '%';
+      document.getElementById('kpiChat').textContent = data.chatQuestionsTotal.toLocaleString('hr');
+
+      renderChart('visitsChart', 'visitsLegend', data.dailyVisits, 'visits');
+      renderChart('leadsChart', 'leadsLegend', data.dailyLeads, 'leads');
+      renderBarList('servicesList', data.leadsByService, 'Još nema upita po uslugama.');
+      renderBarList('pagesList', data.pagesCount, 'Još nema podataka o posjećenim stranicama.');
+      renderChat(data.chatRecent);
+    }
+
+    function renderChart(chartId, legendId, series, field) {
+      const el = document.getElementById(chartId);
+      const legend = document.getElementById(legendId);
+      el.innerHTML = '';
+      legend.innerHTML = '';
+      if (!series || series.length === 0) {
+        el.innerHTML = '<div class="empty">Nema podataka.</div>';
+        return;
+      }
+      const max = Math.max(1, ...series.map(s => s[field]));
+      series.forEach(s => {
+        const wrap = document.createElement('div');
+        wrap.className = 'bar-wrap';
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        const pct = Math.max(2, Math.round((s[field] / max) * 100));
+        bar.style.height = pct + '%';
+        bar.title = s.date + ': ' + s[field];
+        wrap.appendChild(bar);
+        el.appendChild(wrap);
+      });
+      const first = series[0].date.slice(5).replace('-', '.');
+      const last = series[series.length - 1].date.slice(5).replace('-', '.');
+      legend.innerHTML = `<span>${esc(first)}</span><span>${esc(last)}</span>`;
+    }
+
+    function renderBarList(containerId, obj, emptyText) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      if (entries.length === 0) {
+        el.innerHTML = `<div class="empty">${esc(emptyText)}</div>`;
+        return;
+      }
+      const max = Math.max(1, ...entries.map(e => e[1]));
+      entries.forEach(([label, count]) => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const pct = Math.max(4, Math.round((count / max) * 100));
+        row.innerHTML = `
+          <div class="label" title="${esc(label)}">${esc(label)}</div>
+          <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+          <div class="count">${esc(count)}</div>
+        `;
+        el.appendChild(row);
+      });
+    }
+
+    function renderChat(items) {
+      const el = document.getElementById('chatList');
+      el.innerHTML = '';
+      if (!items || items.length === 0) {
+        el.innerHTML = '<div class="empty">Nema zapisanih pitanja.</div>';
+        return;
+      }
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'chat-item';
+        const time = item.time ? new Date(item.time).toLocaleString('hr') : '';
+        div.innerHTML = `<div class="q">${esc(item.q)}</div><div class="t">${esc(time)}</div>`;
+        el.appendChild(div);
+      });
+    }
+
+    // Provjeri je li korisnik već prijavljen u ovoj sesiji
+    (function init() {
+      let pw;
+      try { pw = sessionStorage.getItem(SESSION_KEY); } catch {}
+      if (pw) {
+        fetchStats(pw).then(ok => { if (ok) showDashboard(); else logout(); });
+      }
+    })();
   </script>
 
 </body>
