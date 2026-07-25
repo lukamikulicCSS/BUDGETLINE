@@ -22,16 +22,33 @@ setTimeout(() => $('#loader')?.classList.add('hide'), 4000);
 const menuBtn = $('.menu-btn');
 const mobileMenu = $('.mobile-menu');
 
+function closeMobileMenu() {
+    if (!mobileMenu || !menuBtn) return;
+
+    mobileMenu.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    mobileMenu.setAttribute('aria-hidden', 'true');
+}
+
 if (mobileMenu) {
     menuBtn?.addEventListener('click', () => {
         const open = mobileMenu.classList.toggle('open');
-        menuBtn.setAttribute('aria-expanded', open);
-        mobileMenu.setAttribute('aria-hidden', !open);
+
+        menuBtn.setAttribute('aria-expanded', String(open));
+        mobileMenu.setAttribute('aria-hidden', String(!open));
     });
 
-    $$('.mobile-menu a').forEach(a =>
-        a.addEventListener('click', () => mobileMenu.classList.remove('open'))
-    );
+    // Zatvori kada korisnik klikne na stavku izbornika
+    $$('.mobile-menu a').forEach(link => {
+        link.addEventListener('click', closeMobileMenu);
+    });
+
+    // Zatvori čim korisnik počne skrolati stranicu
+    window.addEventListener('scroll', () => {
+        if (mobileMenu.classList.contains('open')) {
+            closeMobileMenu();
+        }
+    }, { passive: true });
 }
 
 /* ── 3.  SMOOTH SCROLL NAVIGATION ────────────────────────────── */
