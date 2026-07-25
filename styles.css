@@ -131,7 +131,14 @@ button, input, select, textarea { font: inherit; }
   color: #fff;
 }
 
-.brand img { width: 190px; filter: brightness(0) invert(1); color-scheme: only light; }
+.brand img {
+  width: 190px;
+  display: block;
+  filter: none !important;
+  -webkit-filter: none !important;
+  color-scheme: only light;
+  forced-color-adjust: none;
+}
 
 .desktop-nav {
   display: flex;
