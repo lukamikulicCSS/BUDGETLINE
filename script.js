@@ -341,8 +341,24 @@ const qa = [
 const chatEl = $('.chat');
 const chatBody = document.getElementById('chatBody');
 const quickWrap = document.getElementById('quickQuestions');
-const chatLaunch = document.querySelector('.chat-launch');
-const chatCloseBtn = document.querySelector('.chat header button');
+function updateChatLauncherVisibility() {
+    if (!chatLaunch) return;
+
+    const showAfter = Math.min(window.innerHeight * 0.55, 480);
+
+    chatLaunch.classList.toggle(
+        'is-visible',
+        window.scrollY > showAfter
+    );
+}
+
+updateChatLauncherVisibility();
+
+window.addEventListener(
+    'scroll',
+    updateChatLauncherVisibility,
+    { passive: true }
+);
 
 function addMsg(cls, text) {
     if (!chatBody) return;
