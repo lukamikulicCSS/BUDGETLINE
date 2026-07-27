@@ -110,10 +110,6 @@ $$('.service-card').forEach(card => {
 });
 
 /* ═══════════════════════════════════════════════════════════════
-   6.  COOKIE BANNER — pojednostavljena verzija
-   ═══════════════════════════════════════════════════════════════ */
-
-/* ═══════════════════════════════════════════════════════════════
    6.  COOKIE BANNER
    ═══════════════════════════════════════════════════════════════ */
 
@@ -162,17 +158,31 @@ document.getElementById('clearCookies')?.addEventListener('click', clearCookieDa
 
 
 /* ═══════════════════════════════════════════════════════════════
-   8.  CAPTCHA
+   8.  CLOUDFLARE TURNSTILE
+   Zamjena za raniju matematičku captchu i honeypot polje.
+   Token se dobiva u callbacku, šalje uz obrazac, a stvarna provjera
+   (poziv na Cloudflareov siteverify) događa se u /api/kontakt.
    ═══════════════════════════════════════════════════════════════ */
 
-let capA = 0, capB = 0;
+let turnstileToken = '';
+const submitBtn = document.querySelector('.submit-btn');
+const turnstileWrap = document.querySelector('.turnstile-wrap');
 
-function newCaptcha() {
-    capA = Math.floor(Math.random() * 8) + 2;
-    capB = Math.floor(Math.random() * 8) + 1;
-    const el = document.getElementById('captchaQuestion');
-    if (el) el.textContent = `${capA} + ${capB} =`;
-}
+// Cloudflare poziva ove funkcije globalno (data-callback u index.html),
+// pa moraju visjeti na windowu, ne biti obične const/function unutar modula.
+window.onTurnstileSuccess = function (token) {
+    turnstileToken = token;
+    turnstileWrap?.classList.remove('is-invalid');
+    if (submitBtn) submitBtn.disabled = false;
+};
+
+window.onTurnstileExpired = function () {
+    turnstileToken = '';
+    if (submitBtn) submitBtn.disabled = true;
+};
+
+// Gumb je onemogućen dok Turnstile ne potvrdi da je posjetitelj čovjek
+if (submitBtn) submitBtn.disabled = true;
 
 function isValidPhone(phone) {
     const n = phone.replace(/[\s()-]/g, '');
@@ -183,7 +193,6 @@ function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-newCaptcha();
 
 /* ═══════════════════════════════════════════════════════════════
    9.  STATUS BROJA TELEFONA
@@ -194,7 +203,7 @@ newCaptcha();
 const phoneStatus = document.getElementById('phoneStatus');
 
 /* ═══════════════════════════════════════════════════════════════
-   10.  CONTACT FORM  (validation + captcha + toast notification)
+   10.  CONTACT FORM  (validation + Turnstile + toast notification)
    ═══════════════════════════════════════════════════════════════ */
 
 // Toast notification funkcija
@@ -257,7 +266,7 @@ document.getElementById('quoteForm')?.addEventListener('submit', async (e) => {
         phone: formData.get('phone')?.trim() || '',
         service: formData.get('service')?.trim() || '',
         message: formData.get('message')?.trim() || '',
-        _gotcha: formData.get('_gotcha') || ''
+        turnstileToken
     };
 
     if (!isValidEmail(payload.email)) {
@@ -273,10 +282,10 @@ document.getElementById('quoteForm')?.addEventListener('submit', async (e) => {
         return;
     }
     
-    if (Number(document.getElementById('captchaAnswer').value) !== capA + capB) {
-        msg.textContent = 'Captcha odgovor nije točan.';
+    if (!turnstileToken) {
+        msg.textContent = 'Potvrdite da niste robot.';
         msg.className = 'error';
-        newCaptcha();
+        turnstileWrap?.classList.add('is-invalid');
         return;
     }
 
@@ -308,7 +317,9 @@ document.getElementById('quoteForm')?.addEventListener('submit', async (e) => {
             phoneStatus.textContent = 'Unesite broj u međunarodnom formatu.';
             phoneStatus.style.color = '';
         }
-        newCaptcha();
+        turnstileToken = '';
+        if (submitBtn) submitBtn.disabled = true;
+        window.turnstile?.reset();
 
     } catch (err) {
         console.error('Greška pri slanju obrasca:', err);
@@ -341,6 +352,8 @@ const qa = [
 const chatEl = $('.chat');
 const chatBody = document.getElementById('chatBody');
 const quickWrap = document.getElementById('quickQuestions');
+const chatLaunch = document.getElementById('chatLaunch');
+const chatCloseBtn = document.getElementById('chatClose');
 function updateChatLauncherVisibility() {
     if (!chatLaunch) return;
 
@@ -616,45 +629,3 @@ document.addEventListener('keydown', e => {
 
 const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = new Date().getFullYear();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   14.  DISCREET ADMIN ACCESS
-   ═══════════════════════════════════════════════════════════════ */
-
-/*
-   ADMIN PRISTUP — dvostruki klik na logo u podnožju vodi na admin.html.
-
-   VAŽNO — ovo NIJE sigurnosna zaštita:
-   - admin.html je javno dostupan svakome tko pogodi ili sazna URL
-   - "security through obscurity" ne štiti podatke
-   - jedina stvarna zaštita je autentifikacija na razini servera
-
-   PREPORUKA ZA PRODUKCIJU:
-   Cloudflare Zero Trust → Access → Application za /admin.html
-   (prijava e-mailom, bez ikakvih izmjena u kodu stranice).
-
-   SEO: admin.html je označen s noindex, nofollow, noarchive u <head>
-   i dodatno kroz X-Robots-Tag u datoteci _headers. Nije u sitemap.xml.
-*/
-
-const footerBrand = document.querySelector('.footer-brand');
-let adminClickCount = 0;
-let adminClickTimer = null;
-
-footerBrand?.addEventListener('click', () => {
-    adminClickCount++;
-
-    if (adminClickCount === 1) {
-        // Pokreni timer — ako nema drugog klika u roku 500ms, resetiraj
-        adminClickTimer = setTimeout(() => {
-            adminClickCount = 0;
-        }, 500);
-    } else if (adminClickCount === 2) {
-        // Dvostruki klik detektiran — preusmjeri na admin.html
-        clearTimeout(adminClickTimer);
-        adminClickCount = 0;
-        window.location.href = 'admin.html';
-    }
-});
-

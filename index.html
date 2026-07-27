@@ -43,6 +43,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 
+  <!-- Cloudflare Turnstile — provjera obrasca bez matematičke captche.
+       Učitava se asinkrono, ne blokira ostatak stranice. -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
   <!-- Označi da JavaScript radi. Bez ovoga sadržaj s klasom .reveal
        ostaje trajno nevidljiv ako JS ne izvrši (i za crawlere bez JS-a). -->
   <script>
@@ -273,8 +277,8 @@
   <main>
 
     <!-- ── HERO ──────────────────────────────────────────────── -->
-<section class="hero" aria-label="Početna">
-  <video
+    <section class="hero" aria-label="Početna">
+      <video
     autoplay
     muted
     loop
@@ -282,13 +286,13 @@
     preload="metadata"
     aria-hidden="true"
     tabindex="-1"
-  >
+      >
     <source src="assets/finance-hero.mp4" type="video/mp4">
-  </video>
+      </video>
 
-  <div class="hero-overlay"></div>
+      <div class="hero-overlay"></div>
 
-  <div class="hero-inner">
+      <div class="hero-inner">
 
     <div class="hero-content">
       <span class="eyebrow">
@@ -355,8 +359,8 @@
       </div>
     </aside>
 
-  </div>
-</section>
+      </div>
+    </section>
 
     <!-- ── INTRO ─────────────────────────────────────────────── -->
     <section class="intro section reveal" aria-labelledby="intro-title">
@@ -575,23 +579,20 @@
           <textarea id="fMessage" name="message" required rows="6" placeholder="Navedite oblik poslovanja i ukratko opišite što vam je potrebno."></textarea>
         </label>
 
-        <!-- Honeypot — nevidljivo ljudima, botovi ga ispune -->
-        <input type="text" name="_gotcha" id="fGotcha" tabindex="-1" autocomplete="off"
-               aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-
-        <div class="captcha">
-          <span id="captchaQuestion"></span>
-          <input id="captchaAnswer" inputmode="numeric" required placeholder="Odgovor" autocomplete="off" aria-labelledby="captchaQuestion">
+        <!-- Cloudflare Turnstile — TODO: zamijeni data-sitekey pravim ključem
+             sa stranice Cloudflare → Turnstile → tvoja domena → Site Key -->
+        <div class="turnstile-wrap">
+          <div class="cf-turnstile"
+               data-sitekey="0x4AAAAAAD_KCHQXcz2mJ2x_"
+               data-callback="onTurnstileSuccess"
+               data-expired-callback="onTurnstileExpired"
+               data-error-callback="onTurnstileExpired"
+               data-theme="light"></div>
         </div>
-      <label class="consent" for="fConsent">
-       <input id="fConsent" type="checkbox" required>
-       <span>
-          Potvrđujem da sam pročitao/la
-        <a href="#" data-modal="privacy">
-          Politiku privatnosti
-       </a>.
-       </span>
-      </label>
+        <label class="consent" for="fConsent">
+          <input id="fConsent" type="checkbox" required>
+          <span>Potvrđujem da sam pročitao/la <a href="#" data-modal="privacy">Politiku privatnosti</a>.</span>
+        </label>
 
         <button class="primary-btn submit-btn" type="submit">
           Pošalji upit <span aria-hidden="true">↗</span>
@@ -635,26 +636,22 @@
    <div class="copyright">
       © <span id="year"></span> BUDGET LINE. Sva prava pridržana.
     </div>
-
-    <!-- Diskretan pristup admin panelu — dvostruki klik na logo u podnožju.
-         NAPOMENA: ovo nije sigurnosna zaštita, vidi SEO-AUDIT.md, sedmi dio. -->
-    <div id="adminAccess" style="position: fixed; bottom: 0; right: 0; width: 1px; height: 1px; opacity: 0; cursor: default;" data-admin-trigger aria-hidden="true"></div>
   </footer>
 
   <!-- ═══════════════════════════════════════════════════════════
        CHAT WIDGET
        ═══════════════════════════════════════════════════════════ -->
-  <button class="chat-launch" type="button" aria-label="Otvori chat asistenta">
+  <button id="chatLaunch" class="chat-launch" type="button" aria-label="Otvori chat asistenta">
     <span aria-hidden="true">💬</span> <span>Trebate pomoć?</span>
   </button>
 
-   <aside class="chat" aria-hidden="true" aria-label="Chat asistent">
+  <aside class="chat" aria-hidden="true" aria-label="Chat asistent">
     <header>
       <div>
         <strong>BUDGET LINE asistent</strong>
         <small>Odgovara odmah</small>
       </div>
-      <button aria-label="Zatvori chat" type="button">×</button>
+      <button id="chatClose" aria-label="Zatvori chat" type="button">×</button>
     </header>
     <div class="chat-body" id="chatBody" aria-live="polite">
       <div class="bot-msg">Pozdrav! Kako vam mogu pomoći?</div>
