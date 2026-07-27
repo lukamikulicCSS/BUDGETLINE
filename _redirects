@@ -1,0 +1,12 @@
+# Cloudflare Pages _redirects
+#
+# VAŽNO: prije pusha zamijeni "budgetlinee" stvarnim nazivom pages.dev
+# poddomene tvog projekta (Cloudflare → Workers & Pages → projekt → Deployments).
+# Ako naziv nije točan, ovo pravilo jednostavno nema učinka — ne kvari ništa.
+
+https://budgetlinee.pages.dev/*   https://budget-line.com/:splat   301!
+
+# www → apex.
+# Ovo radi samo ako je www.budget-line.com dodan kao custom domain na Pages
+# projektu. Preporučeni način je Cloudflare Redirect Rule (vidi SEO-CHECKLIST.md).
+https://www.budget-line.com/*     https://budget-line.com/:splat   301!

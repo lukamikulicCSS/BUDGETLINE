@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   BUDGT LINE  —  Main Script
+   BUDGET LINE  —  Main Script
    ═══════════════════════════════════════════════════════════════ */
 
 'use strict';
@@ -9,14 +9,22 @@ const $ = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
 /* ── 1.  LOADER ──────────────────────────────────────────────── */
-/* ── 1.  LOADER ──────────────────────────────────────────────── */
-window.addEventListener('load', () =>
-    setTimeout(() => $('#loader')?.classList.add('hide'), 1150)
-);
+// Loader se skriva čim je DOM spreman (ne čeka video i fontove),
+// jer duže skrivanje sadržaja šteti LCP-u i indeksiranju.
+function hideLoader() { $('#loader')?.classList.add('hide'); }
 
-// Sigurnosna mreža — makni loader najkasnije nakon 4 sekunde,
-// čak i ako 'load' event nikad ne okine
-setTimeout(() => $('#loader')?.classList.add('hide'), 4000);
+// Klasu 'loader-seen' postavlja inline skripta u <head> pri drugom i svakom
+// sljedećem učitavanju u istoj sesiji — tada je loader već skriven CSS-om.
+if (!document.documentElement.classList.contains('loader-seen')) {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => setTimeout(hideLoader, 400));
+    } else {
+        setTimeout(hideLoader, 400);
+    }
+
+    // Sigurnosna mreža — makni loader najkasnije nakon 2.5 sekunde
+    setTimeout(hideLoader, 2500);
+}
 
 /* ── 2.  HEADER & MOBILE NAV ─────────────────────────────────── */
 const menuBtn = $('.menu-btn');
@@ -55,10 +63,17 @@ if (mobileMenu) {
 // Smooth scroll s offsetom za fiksni header
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
-        e.preventDefault();
         const targetId = this.getAttribute('href');
-        const targetEl = document.querySelector(targetId);
-        if (targetEl) {
+
+        // "#" i "#nesto-cega-nema" preskačemo — inače querySelector('#') baca grešku
+        if (!targetId || targetId === '#' || targetId.length < 2) return;
+
+        let targetEl = null;
+        try { targetEl = document.querySelector(targetId); } catch { targetEl = null; }
+        if (!targetEl) return;
+
+        e.preventDefault();
+        {
             const headerOffset = 80;
             const elementPosition = targetEl.getBoundingClientRect().top;
             const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
@@ -67,7 +82,7 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
                 behavior: 'smooth'
             });
             // Zatvori mobilni izbornik ako je otvoren
-            mobileMenu?.classList.remove('open');
+            closeMobileMenu();
         }
     });
 });
@@ -120,22 +135,15 @@ function acceptCookies() {
     hideCookieBanner();
 }
 
-function rejectCookies() {
-    try { localStorage.setItem(CONSENT_KEY, 'rejected'); } catch { }
-    hideCookieBanner();
-}
-
 function clearCookieData() {
     try {
         localStorage.removeItem(CONSENT_KEY);
-        localStorage.removeItem('bl_analytics');
-        localStorage.removeItem('bl_chat_open');
-        sessionStorage.removeItem('bl_admin');
+        sessionStorage.removeItem('bl_loader_seen');
     } catch { }
     if (cookieBanner) {
         cookieBanner.style.display = 'flex';
     }
-    alert('Privola i lokalna analitika su obrisane.');
+    alert('Lokalno spremljeni podaci su obrisani.');
 }
 
 // Prikaži banner ako korisnik još nije dao privolu
@@ -144,41 +152,14 @@ if (cookieBanner && !cookiesAccepted()) {
 }
 
 document.getElementById('acceptCookies')?.addEventListener('click', acceptCookies);
-document.getElementById('rejectCookies')?.addEventListener('click', rejectCookies);
 document.getElementById('clearCookies')?.addEventListener('click', clearCookieData);
 /* ═══════════════════════════════════════════════════════════════
-   7.  LOCAL ANALYTICS  (privacy-first, opt-in)
+   7.  ANALITIKA
+   Lokalna analitika (localStorage 'bl_analytics') je uklonjena.
+   Promet se prati preko Cloudflare Web Analytics — bez kolačića,
+   bez osobnih podataka i bez potrebe za privolom.
    ═══════════════════════════════════════════════════════════════ */
 
-function track(type, meta = {}) {
-    let canTrack = false;
-    try { canTrack = localStorage.getItem(CONSENT_KEY) === 'accepted'; } catch { }
-    if (!canTrack) return;
-
-    const ANALYTICS_KEY = 'bl_analytics';
-    let data;
-    try {
-        data = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '{"visits":0,"events":[]}');
-    } catch { data = { visits: 0, events: [] }; }
-
-    if (type === 'pageview') data.visits++;
-    data.events.push({
-        type, meta,
-        time: new Date().toISOString(),
-        path: location.pathname
-    });
-    data.events = data.events.slice(-500);
-
-    try { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data)); } catch { }
-
-    fetch('/api/analytics', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, meta, path: location.pathname })
-    }).catch(() => { });
-}
-
-track('pageview');
 
 /* ═══════════════════════════════════════════════════════════════
    8.  CAPTCHA
@@ -205,18 +186,12 @@ function isValidEmail(email) {
 newCaptcha();
 
 /* ═══════════════════════════════════════════════════════════════
-   9.  OTP PHONE VERIFICATION  (demo)
+   9.  STATUS BROJA TELEFONA
+   (raniji OTP "demo" uklonjen — elementi #sendCode, #otpBox, #otpInput
+    i #otpDisplay ne postoje u HTML-u, pa je kod bio mrtav)
    ═══════════════════════════════════════════════════════════════ */
 
-const sendCodeBtn = document.getElementById('sendCode');
-const verifyCodeBtn = document.getElementById('verifyCode');
-const otpBox = document.getElementById('otpBox');
-const otpInput = document.getElementById('otpInput');
-const otpDisplay = document.getElementById('otpDisplay');
 const phoneStatus = document.getElementById('phoneStatus');
-
-let phoneVerified = false;
-let currentOtp = '';
 
 /* ═══════════════════════════════════════════════════════════════
    10.  CONTACT FORM  (validation + captcha + toast notification)
@@ -281,10 +256,9 @@ document.getElementById('quoteForm')?.addEventListener('submit', async (e) => {
         email: formData.get('email')?.trim() || '',
         phone: formData.get('phone')?.trim() || '',
         service: formData.get('service')?.trim() || '',
-        message: formData.get('message')?.trim() || ''
+        message: formData.get('message')?.trim() || '',
+        _gotcha: formData.get('_gotcha') || ''
     };
-
-    console.log('Šaljem:', payload); // DEBUG
 
     if (!isValidEmail(payload.email)) {
         msg.textContent = 'Unesite ispravnu e-mail adresu.';
@@ -309,7 +283,7 @@ document.getElementById('quoteForm')?.addEventListener('submit', async (e) => {
     msg.textContent = 'Slanje...';
 
     try {
-        const response = await fetch('https://formspree.io/f/maqrdbwb', {
+        const response = await fetch('/api/kontakt', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -318,31 +292,20 @@ document.getElementById('quoteForm')?.addEventListener('submit', async (e) => {
             body: JSON.stringify(payload)
         });
 
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            throw new Error(result.errors?.[0]?.message || 'Slanje upita nije uspjelo.');
+            throw new Error(result.error || 'Slanje upita nije uspjelo.');
         }
 
-        const successMsg = 'Hvala! Upit je uspješno poslan, javit ćemo vam se uskoro.';
+        const successMsg = 'Hvala! Upit je zaprimljen — potvrdu smo poslali na vaš e-mail.';
         msg.textContent = successMsg;
         msg.className = 'success';
         showToast(successMsg, 'success');
 
-        track('form_submit', { service: payload.service });
-
         form.reset();
-        phoneVerified = false;
-        currentOtp = '';
-        if (sendCodeBtn) {
-            sendCodeBtn.textContent = 'Potvrdi';
-            sendCodeBtn.disabled = false;
-            sendCodeBtn.style.background = '';
-        }
-        if (otpBox) otpBox.hidden = true;
-        if (otpDisplay) otpDisplay.textContent = '';
         if (phoneStatus) {
-            phoneStatus.textContent = 'Potvrda broja je obavezna.';
+            phoneStatus.textContent = 'Unesite broj u međunarodnom formatu.';
             phoneStatus.style.color = '';
         }
         newCaptcha();
@@ -381,15 +344,17 @@ const quickWrap = document.getElementById('quickQuestions');
 const chatLaunch = document.querySelector('.chat-launch');
 const chatCloseBtn = document.querySelector('.chat header button');
 
-function addBot(text) {
-    chatBody?.insertAdjacentHTML('beforeend', `<div class="bot-msg">${text}</div>`);
-    if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
+function addMsg(cls, text) {
+    if (!chatBody) return;
+    const div = document.createElement('div');
+    div.className = cls;
+    div.textContent = text;          // textContent = nema ubacivanja HTML-a
+    chatBody.appendChild(div);
+    chatBody.scrollTop = chatBody.scrollHeight;
 }
 
-function addUser(text) {
-    chatBody?.insertAdjacentHTML('beforeend', `<div class="user-msg">${text}</div>`);
-    if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
-}
+function addBot(text) { addMsg('bot-msg', text); }
+function addUser(text) { addMsg('user-msg', text); }
 
 qa.forEach(([q, a]) => {
     const btn = document.createElement('button');
@@ -398,7 +363,6 @@ qa.forEach(([q, a]) => {
         addUser(q);
         setTimeout(() => {
             addBot(a);
-            track('chat_question', { q });
         }, 250);
     });
     quickWrap?.appendChild(btn);
@@ -422,7 +386,6 @@ function handleUserMessage() {
         } else {
             addBot('Hvala na pitanju! Za detaljniji odgovor pošaljite upit putem forme ili nas kontaktirajte na +385 99 797 2273.');
         }
-        track('chat_message', { q: text });
     }, 250);
 }
 
@@ -454,175 +417,181 @@ const modalClose = document.querySelector('.modal-close');
 
 const legalTexts = {
     privacy: `<h2>Politika privatnosti</h2>
-    <p><strong>Zadnja izmjena:</strong> 22. srpnja 2026.</p>
-    
+    <p><strong>Verzija 2.0</strong> &middot; <strong>Zadnja izmjena:</strong> 27. srpnja 2026.</p>
+
     <h3>1. Uvod</h3>
-    <p>BUDGET LINE j.d.o.o. (u daljnjem tekstu: "mi", "naša tvrtka" ili "BUDGET LINE") poštuje vašu privatnost i posvećena je zaštiti vaših osobnih podataka. Ova Politika privatnosti objašnjava kako prikupljamo, koristimo, čuvamo i štitimo vaše osobne podatke prilikom korištenja naše web stranice i usluga.</p>
-    
-    <h3>2. Tko smo mi</h3>
+    <p>BUDGET LINE j.d.o.o. (u daljnjem tekstu: „mi", „naša tvrtka" ili „BUDGET LINE") poštuje vašu privatnost i posvećena je zaštiti vaših osobnih podataka. Ova Politika privatnosti objašnjava kako prikupljamo, koristimo, čuvamo i štitimo vaše osobne podatke prilikom korištenja naše web stranice i prilikom uspostavljanja poslovnog kontakta.</p>
+    <p><strong>Opseg ove politike:</strong> ovaj dokument odnosi se na obradu u kojoj nastupamo kao <em>voditelj obrade</em> — dakle na posjetitelje web stranice i osobe koje nam šalju upite. Kada u okviru računovodstvenih usluga obrađujemo osobne podatke zaposlenika i poslovnih partnera naših klijenata, nastupamo kao <em>izvršitelj obrade</em>, a ta je obrada uređena zasebnim ugovorom s klijentom u skladu s člankom 28. Opće uredbe o zaštiti podataka.</p>
+
+    <h3>2. Voditelj obrade</h3>
     <p><strong>Naziv:</strong> BUDGET LINE j.d.o.o.<br>
     <strong>OIB:</strong> 45239243925<br>
     <strong>MBS:</strong> 060470291<br>
-    <strong>Adresa:</strong> Ulica Kralja Zvonimira 38, 21260 Imotski<br>
-    <strong>E-mail:</strong> barbaragrabovac@gmail.com<br>
+    <strong>Adresa:</strong> Ulica Kralja Zvonimira 38, 21260 Imotski, Hrvatska<br>
+    <strong>E-mail:</strong> info@budget-line.com<br>
     <strong>Telefon:</strong> +385 99 797 2273</p>
-    <p>Za sva pitanja u vezi obrade vaših osobnih podataka, možete nas kontaktirati putem navedenih podataka.</p>
-    
+    <p>Nismo obvezni imenovati službenika za zaštitu podataka u smislu članka 37. Opće uredbe. Za sva pitanja u vezi obrade vaših osobnih podataka obratite se na gore navedene kontakte.</p>
+
     <h3>3. Koje podatke prikupljamo</h3>
-    <p>Prikupljamo sljedeće kategorije osobnih podataka:</p>
+    <p>Prikupljamo isključivo podatke koje nam sami dostavite putem obrasca za upit, e-maila ili telefonskog poziva:</p>
     <ul>
-    <li><strong>Identifikacijski podaci:</strong> ime i prezime, naziv tvrtke/obrta</li>
+    <li><strong>Identifikacijski podaci:</strong> ime i prezime, naziv tvrtke ili obrta</li>
     <li><strong>Kontakt podaci:</strong> e-mail adresa, broj telefona</li>
-    <li><strong>Podaci o usluzi:</strong> vrsta tražene usluge, poruka s dodatnim informacijama</li>
-    <li><strong>Tehnički podaci:</strong> IP adresa, vrsta preglednika, operacijski sustav, datum i vrijeme pristupa (isključivo uz vašu privolu)</li>
+    <li><strong>Podaci o usluzi:</strong> vrsta tražene usluge i sadržaj vaše poruke</li>
     </ul>
-    
-    <h3>4. Pravna osnova za obradu podataka</h3>
-    <p>Vaše osobne podatke obrađujemo na temelju sljedećih pravnih osnova:</p>
+    <p><strong>Što ne prikupljamo:</strong> naša web stranica ne koristi alate za praćenje posjetitelja, ne izrađuje profile korisnika i ne pohranjuje vašu IP adresu, podatke o pregledniku ni povijest posjeta. Tehničke podatke potrebne za isporuku stranice i dostavu e-pošte obrađuju pružatelji usluga navedeni u točki 7., u okviru svojih redovnih sigurnosnih evidencija.</p>
+    <p><strong>Je li davanje podataka obvezno:</strong> davanje podataka nije zakonska ni ugovorna obveza i sami odlučujete hoćete li nam ih dostaviti. Bez imena, e-mail adrese i opisa potrebe nismo u mogućnosti obraditi vaš upit niti vam pripremiti ponudu.</p>
+
+    <h3>4. Pravna osnova za obradu</h3>
     <ul>
-    <li><strong>Izvršenje ugovora ili poduzimanje mjera prije sklapanja ugovora</strong> (članak 6. stavak 1. točka b) GDPR-a) – kada nam dostavite upit za uslugu</li>
-    <li><strong>Privola</strong> (članak 6. stavak 1. točka a) GDPR-a) – za analitičke kolačiće i marketinške svrhe</li>
-    <li><strong>Zakonita obveza</strong> (članak 6. stavak 1. točka c) GDPR-a) – kada smo zakonski obvezani čuvati određene podatke (npr. računovodstvena dokumentacija)</li>
-    <li><strong>Legitimni interes</strong> (članak 6. stavak 1. točka f) GDPR-a) – za osnovnu funkcionalnost stranice i zaštitu naših prava</li>
+    <li><strong>Poduzimanje radnji na zahtjev ispitanika prije sklapanja ugovora te izvršenje ugovora</strong> (članak 6. stavak 1. točka b) — obrada vašeg upita, priprema ponude, komunikacija tijekom suradnje i pružanje ugovorenih usluga. Na istoj osnovi šaljemo vam automatsku potvrdu o zaprimljenom upitu.</li>
+    <li><strong>Poštovanje pravnih obveza</strong> (članak 6. stavak 1. točka c) — čuvanje knjigovodstvene i porezne dokumentacije te postupanje prema zahtjevima nadležnih tijela.</li>
+    <li><strong>Legitimni interes</strong> (članak 6. stavak 1. točka f) — zaštita web stranice od zloupotrebe i neželjenih automatiziranih poruka te utvrđivanje, ostvarivanje ili obrana pravnih zahtjeva. Procijenili smo da ovi interesi ne nadilaze vaša prava i slobode jer se radi o minimalnom opsegu podataka koje ste nam sami dostavili.</li>
     </ul>
-    
-    <h3>5. Svrhe obrade podataka</h3>
-    <p>Vaše osobne podatke koristimo u sljedeće svrhe:</p>
+    <p>Ne obrađujemo vaše podatke u marketinške svrhe i ne šaljemo promotivne poruke.</p>
+
+    <h3>5. Svrhe obrade</h3>
     <ul>
-    <li>Odgovaranje na vaše upite i pripremu prilagođene ponude</li>
+    <li>Odgovaranje na vaše upite i priprema prilagođene ponude</li>
+    <li>Slanje automatske potvrde o zaprimljenom upitu na vašu e-mail adresu</li>
     <li>Pružanje ugovorenih računovodstvenih i knjigovodstvenih usluga</li>
-    <li>Komunikacija vezana uz poslovnu suradnju</li>
-    <li>Praćenje rokova i obveza vezanih uz vaše poslovanje</li>
-    <li>Poboljšanje korisničkog iskustva na našoj web stranici (uz privolu)</li>
-    <li>Pravna zaštita i postupanje prema zakonskim obvezama</li>
+    <li>Komunikacija vezana uz poslovnu suradnju i praćenje rokova</li>
+    <li>Postupanje po zakonskim obvezama i pravna zaštita</li>
     </ul>
-    
-    <h3>6. Rokovi čuvanja podataka</h3>
-    <p>Vaše osobne podatke čuvamo samo onoliko dugo koliko je potrebno za ostvarenje svrhe za koju su prikupljeni:</p>
+
+    <h3>6. Rokovi čuvanja</h3>
     <ul>
-    <li><strong>Podaci iz kontaktnog obrasca:</strong> do 12 mjeseci nakon zadnje komunikacije, osim ako ne uspostavimo suradnju</li>
-    <li><strong>Podaci klijenata:</strong> tijekom trajanja suradnje i 11 godina nakon prestanka suradnje (u skladu s propisima o računovodstvu)</li>
-    <li><strong>Analitički podaci:</strong> do 26 mjeseci (uz aktivnu privolu)</li>
-    <li><strong>Log datoteke servera:</strong> do 30 dana</li>
+    <li><strong>Upiti koji ne rezultiraju suradnjom:</strong> do 12 mjeseci od zadnje komunikacije, nakon čega se brišu</li>
+    <li><strong>Podaci klijenata i knjigovodstvena dokumentacija:</strong> tijekom trajanja suradnje i nakon njezina prestanka u rokovima propisanim Zakonom o računovodstvu i poreznim propisima Republike Hrvatske</li>
+    <li><strong>Poslovna korespondencija:</strong> do 5 godina od prestanka suradnje, radi mogućih pravnih zahtjeva</li>
+    <li><strong>Evidencije pružatelja usluga:</strong> prema rokovima čuvanja svakog pojedinog pružatelja navedenog u točki 7.</li>
     </ul>
-    
-    <h3>7. Prijenos i dijeljenje podataka</h3>
-    <p>Vaše osobne podatke <strong>ne prodajemo, ne iznajmljujemo i ne dijelimo</strong> s trećim stranama u komercijalne svrhe. Podatke možemo dijeliti isključivo s:</p>
+    <p>Nakon isteka roka podaci se brišu ili anonimiziraju, osim ako nas propis obvezuje na dulje čuvanje.</p>
+
+    <h3>7. Izvršitelji obrade i primatelji podataka</h3>
+    <p>Vaše osobne podatke <strong>ne prodajemo, ne iznajmljujemo i ne dijelimo</strong> s trećim stranama u komercijalne svrhe. Podatke obrađuju sljedeći pružatelji usluga, s kojima imamo sklopljene ugovore o obradi podataka:</p>
     <ul>
-    <li><strong>Davateljima usluga:</strong> IT i hosting pružateljima usluga koji nam pomažu u radu stranice (s ugovornom obvezom povjerljivosti)</li>
-    <li><strong>Državnim tijelima:</strong> kada smo to zakonski obvezani (npr. Porezna uprava, FINA)</li>
-    <li><strong>Pravnim stručnjacima:</strong> u slučaju pravnih postupaka radi zaštite naših prava</li>
+    <li><strong>Cloudflare, Inc.</strong> (SAD) — hosting i isporuka web stranice te obrada zahtjeva poslanih putem obrasca</li>
+    <li><strong>Resend (SAD)</strong> — dostava e-pošte, odnosno obavijesti o vašem upitu i potvrde koju primate na svoju adresu</li>
+    <li><strong>Pružatelj usluge poslovne e-pošte</strong> — pohrana i obrada primljene poslovne korespondencije</li>
+    <li><strong>Google Ireland Ltd.</strong> — isključivo u dijelu ugrađene Google Maps karte i fontova na web stranici; ovim putem ne prosljeđujemo podatke iz obrasca</li>
     </ul>
-    
-    <h3>8. Sigurnost podataka</h3>
-    <p>Primjenjujemo odgovarajuće tehničke i organizacijske mjere zaštite kako bismo zaštitili vaše osobne podatke od neovlaštenog pristupa, gubitka, zloupotrebe ili uništenja. Te mjere uključuju:</p>
+    <p>Podaci se dodatno mogu dostaviti državnim tijelima kada smo na to zakonski obvezani (primjerice Poreznoj upravi ili FINA-i) te odvjetnicima i revizorima u okviru pravne zaštite i zakonskih obveza.</p>
+
+    <h3>8. Prijenos podataka izvan Europskog gospodarskog prostora</h3>
+    <p>Pojedini pružatelji usluga navedeni u točki 7. imaju sjedište u Sjedinjenim Američkim Državama, što znači da se vaši podaci mogu obrađivati izvan Europskog gospodarskog prostora.</p>
+    <p>Takvi prijenosi provode se uz odgovarajuće zaštitne mjere iz poglavlja V. Opće uredbe, odnosno na temelju <strong>standardnih ugovornih klauzula</strong> koje je odobrila Europska komisija i, gdje je primjenjivo, na temelju sudjelovanja pružatelja usluge u <strong>Okviru EU-a i SAD-a za privatnost podataka</strong> (EU–US Data Privacy Framework).</p>
+    <p>Primjerak zaštitnih mjera možete zatražiti na info@budget-line.com.</p>
+
+    <h3>9. Sigurnost podataka</h3>
+    <p>Primjenjujemo tehničke i organizacijske mjere primjerene riziku obrade:</p>
     <ul>
-    <li>SSL/TLS enkripciju prijenosa podataka</li>
-    <li>Ograničen pristup osobnim podacima (samo ovlašteno osoblje)</li>
-    <li>Redovito ažuriranje sigurnosnih sustava i softvera</li>
-    <li>Pouzdane sigurnosne kopije podataka</li>
+    <li>Šifriranje prijenosa podataka (HTTPS / TLS) na cijeloj web stranici</li>
+    <li>Dvofaktorska autentifikacija na poslovnim korisničkim računima</li>
+    <li>Pristup podacima ograničen na ovlaštene osobe obvezane na povjerljivost</li>
+    <li>Redovito ažuriranje sustava i provjera pružatelja usluga</li>
+    <li>Sigurnosne kopije podataka</li>
     </ul>
-    
-    <h3>9. Vaša prava</h3>
-    <p>U skladu s Općom uredbom o zaštiti podataka (GDPR), imate sljedeća prava:</p>
+    <p>U slučaju povrede osobnih podataka koja može prouzročiti visok rizik za vaša prava, obavijestit ćemo vas bez nepotrebnog odgađanja te o povredi izvijestiti Agenciju za zaštitu osobnih podataka u roku od 72 sata.</p>
+
+    <h3>10. Vaša prava</h3>
+    <p>U skladu s Općom uredbom o zaštiti podataka imate sljedeća prava:</p>
     <ul>
-    <li><strong>Pravo na pristup</strong> – pravo saznati koje vaše podatke obrađujemo</li>
-    <li><strong>Pravo na ispravak</strong> – pravo zatražiti ispravak netočnih podataka</li>
-    <li><strong>Pravo na brisanje</strong> ("pravo na zaborav") – pravo zatražiti brisanje podataka u određenim okolnostima</li>
-    <li><strong>Pravo na ograničenje obrade</strong> – pravo zatražiti privremeni prekid obrade</li>
-    <li><strong>Pravo na prigovor</strong> – pravo prigovoriti na obradu temeljenu na legitimnom interesu</li>
-    <li><strong>Pravo na prenosivost podataka</strong> – pravo dobiti svoje podatke u strukturiranom formatu</li>
-    <li><strong>Pravo na povlačenje privole</strong> – u svakom trenutku možete povući privolu za obradu temeljenu na privoli</li>
+    <li><strong>Pravo na pristup</strong> — saznati obrađujemo li vaše podatke i dobiti njihov primjerak</li>
+    <li><strong>Pravo na ispravak</strong> — zatražiti ispravak netočnih ili dopunu nepotpunih podataka</li>
+    <li><strong>Pravo na brisanje</strong> („pravo na zaborav") — zatražiti brisanje podataka u okolnostima iz članka 17.</li>
+    <li><strong>Pravo na ograničenje obrade</strong> — zatražiti privremeni prekid obrade</li>
+    <li><strong>Pravo na prigovor</strong> — prigovoriti obradi koja se temelji na legitimnom interesu</li>
+    <li><strong>Pravo na prenosivost</strong> — dobiti podatke u strukturiranom, uobičajeno upotrebljavanom i strojno čitljivom obliku</li>
+    <li><strong>Pravo na povlačenje privole</strong> — kada se obrada temelji na privoli, možete je povući u svakom trenutku, bez utjecaja na zakonitost obrade prije povlačenja</li>
     </ul>
-    <p>Za ostvarivanje vaših prava, kontaktirajte nas putem e-maila: barbaragrabovac@gmail.com. Odgovorit ćemo u roku od 30 dana.</p>
-    
-    <h3>10. Kolačići i praćenje</h3>
-    <p>Detaljne informacije o korištenju kolačića i sličnih tehnologija nalaze se u našoj <a href="#" data-modal="cookies">Politici kolačića</a>.</p>
-    
-    <h3>11. Izmjene politike privatnosti</h3>
-    <p>Zadržavamo pravo izmjene ove Politike privatnosti. Sve izmjene bit će objavljene na ovoj stranici s naznakom datuma zadnje izmjene. Preporučujemo povremenu provjeru ove stranice.</p>
-    
-    <h3>12. Pravo na pritužbu</h3>
-    <p>Ako smatrate da je vaša prava na zaštitu osobnih podataka povrijeđena, imate pravo podnijeti pritužbu Agenciji za zaštitu osobnih podataka Republike Hrvatske:</p>
+    <p>Zahtjev pošaljite na <strong>info@budget-line.com</strong>. Odgovorit ćemo bez nepotrebnog odgađanja, a najkasnije u roku od <strong>mjesec dana</strong> od zaprimanja zahtjeva. Taj se rok može produljiti za dodatna dva mjeseca ako je zahtjev složen ili ih je više, o čemu ćemo vas obavijestiti unutar prvog mjeseca. Ostvarivanje prava je besplatno.</p>
+
+    <h3>11. Kolačići i lokalna pohrana</h3>
+    <p>Informacije o kolačićima i sličnim tehnologijama nalaze se u <a href="#" data-modal="cookies">Politici kolačića</a>.</p>
+
+    <h3>12. Automatizirano odlučivanje i profiliranje</h3>
+    <p>Ne provodimo automatizirano donošenje odluka koje bi proizvodilo pravne učinke za vas ni na sličan način na vas znatno utjecalo, niti provodimo profiliranje u smislu članka 22. Opće uredbe.</p>
+
+    <h3>13. Izmjene politike privatnosti</h3>
+    <p>Zadržavamo pravo izmjene ove Politike privatnosti. Sve izmjene objavljujemo na ovoj stranici uz oznaku verzije i datuma zadnje izmjene. Preporučujemo povremenu provjeru.</p>
+
+    <h3>14. Pravo na pritužbu</h3>
+    <p>Ako smatrate da su vaša prava povrijeđena, imate pravo podnijeti pritužbu nadzornom tijelu:</p>
     <p><strong>Agencija za zaštitu osobnih podataka</strong><br>
-    Martićeva ulica 14, 10000 Zagreb<br>
+    Selska cesta 136, 10 000 Zagreb<br>
+    Telefon: +385 1 4609 000<br>
     E-mail: azop@azop.hr<br>
-    Web: www.azop.hr</p>`,
+    Web: azop.hr</p>`,
 
     cookies: `<h2>Politika kolačića</h2>
-    <p><strong>Zadnja izmjena:</strong> 22. srpnja 2026.</p>
-    
-    <h3>1. Što su kolačići?</h3>
-    <p>Kolačići (cookies) su male tekstualne datoteke koje web stranica pohranjuje na vaš uređaj (računalo, tablet, mobitel) prilikom posjeta stranici. Oni omogućuju stranici da "zapamti" vaše radnje i preference (kao što su jezik, veličina fonta i druge postavke prikaza) tijekom određenog vremena, tako da ih ne morate ponovno unositi prilikom svakog povratka na stranicu ili prelaska s jedne stranice na drugu.</p>
-    
-    <h3>2. Koje vrste kolačića koristimo</h3>
-    <p>Naša web stranica koristi sljedeće kategorije kolačića:</p>
-    
-    <h4>2.1. Nužni kolačići (obavezni)</h4>
-    <p>Ovi kolačići su neophodni za osnovno funkcioniranje web stranice i ne mogu se isključiti. Omogućuju vam kretanje po stranici i korištenje osnovnih funkcija, poput pristupa sigurnim područjima stranice. Bez ovih kolačića, određene usluge ne bi mogle funkcionirati.</p>
+    <p><strong>Verzija 2.0</strong> &middot; <strong>Zadnja izmjena:</strong> 27. srpnja 2026.</p>
+
+    <h3>1. Uvod</h3>
+    <p>Kolačići su male tekstualne datoteke koje web stranica pohranjuje na vaš uređaj i koje se pri svakom posjetu šalju natrag na poslužitelj. Uz kolačiće postoji i <strong>lokalna pohrana preglednika</strong> (localStorage i sessionStorage) — podaci ostaju isključivo na vašem uređaju i nikada se ne šalju na naš poslužitelj.</p>
+    <p><strong>Ova web stranica ne postavlja vlastite kolačiće.</strong> Koristi samo lokalnu pohranu, i to u minimalnom opsegu opisanom niže.</p>
+
+    <h3>2. Što pohranjujemo na vašem uređaju</h3>
+    <p>Sve navedene stavke nužne su za osnovno funkcioniranje stranice i ne koriste se za praćenje, analitiku ni oglašavanje:</p>
     <ul>
-    <li><strong>bl_cookie_consent</strong> – pamti vaš izbor o privoli za kolačiće (trajanje: 1 godina)</li>
-    <li><strong>bl_session</strong> – održava vašu sesiju tijekom korištenja stranice (trajanje: sesija)</li>
+    <li><strong>bl_cookie_consent</strong> — pamti da ste pročitali obavijest o privatnosti, kako se ne bi prikazivala pri svakom posjetu</li>
+    <li><strong>bl_loader_seen</strong> — pamti da je uvodna animacija već prikazana, kako se ne bi ponavljala pri svakom učitavanju stranice (briše se zatvaranjem preglednika)</li>
     </ul>
-    
-    <h4>2.2. Analitički kolačići (opcionalni – uz vašu privolu)</h4>
-    <p>Ovi kolačići nam pomažu razumjeti kako posjetitelji koriste našu web stranicu prikupljanjem anonimnih podataka. Informacije koje prikupljamo koristimo isključivo za poboljšanje korisničkog iskustva i funkcionalnosti stranice. Svi podaci su anonimizirani.</p>
+    <p>Ove podatke možete u svakom trenutku obrisati gumbom <strong>„Obriši kolačiće i analitiku"</strong> u podnožju stranice ili brisanjem podataka preglednika.</p>
+
+    <h3>3. Sadržaji trećih strana</h3>
+    <p>Ne koristimo alate za praćenje kao što su Google Analytics, Facebook Pixel ili oglasne mreže. Stranica sadrži sljedeće ugrađene sadržaje koji mogu postavljati vlastite kolačiće ili bilježiti tehničke podatke:</p>
     <ul>
-    <li><strong>bl_analytics</strong> – lokalna pohrana anonimnih podataka o posjetima i interakcijama (trajanje: 26 mjeseci)</li>
+    <li><strong>Google Maps</strong> — ugrađena karta lokacije ureda u podnožju stranice</li>
+    <li><strong>Google Fonts</strong> — učitavanje fonta Manrope</li>
     </ul>
-    <p><em>Napomena:</em> U trenutnoj verziji stranice, analitički podaci pohranjuju se isključivo u lokalnoj pohrani vašeg preglednika i ne šalju se trećim stranama.</p>
-    
-    <h4>2.3. Funkcionalni kolačići (opcionalni – uz vašu privolu)</h4>
-    <p>Ovi kolačići omogućuju dodatne funkcije i personalizaciju, poput pamćenja vaših preferencija (npr. odabranog jezika ili postavki chat widgeta).</p>
+    <p>Na te kolačiće nemamo utjecaja. Više informacija: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleova politika privatnosti</a>.</p>
+    <p>Ako želite izbjeći učitavanje Googleovih sadržaja, možete koristiti dodatke za blokiranje sadržaja trećih strana ili postavke preglednika opisane u točki 4.</p>
+
+    <h3>4. Upravljanje kolačićima u pregledniku</h3>
+    <p>Većinu preglednika možete postaviti tako da blokiraju kolačiće ili vas upozore prije njihova postavljanja. Onemogućavanje može utjecati na funkcionalnost stranica koje posjećujete.</p>
     <ul>
-    <li><strong>bl_chat_open</strong> – pamti je li chat widget bio otvoren (trajanje: sesija)</li>
-    <li><strong>bl_preferences</strong> – pamti korisničke preference prikaza (trajanje: 1 godina)</li>
+    <li><strong>Google Chrome:</strong> Postavke &rarr; Privatnost i sigurnost &rarr; Kolačići i ostali podaci web-lokacija</li>
+    <li><strong>Mozilla Firefox:</strong> Postavke &rarr; Privatnost i sigurnost &rarr; Kolačići i podaci web-lokacija</li>
+    <li><strong>Microsoft Edge:</strong> Postavke &rarr; Kolačići i dozvole web-lokacija</li>
+    <li><strong>Safari:</strong> Postavke &rarr; Privatnost &rarr; Kolačići i podaci web-lokacija</li>
     </ul>
-    
-    <h3>3. Upravljanje kolačićima</h3>
-    <p>Prilikom prvog posjeta naše stranice, prikazuje vam se banner za privolu kolačića. Možete odabrati jednu od sljedećih opcija:</p>
-    <ul>
-    <li><strong>Prihvati sve</strong> – omogućuje sve kategorije kolačića (nužne, analitičke i funkcionalne)</li>
-    <li><strong>Odbij neobavezne</strong> – omogućuje samo nužne kolačiće neophodne za rad stranice</li>
-    </ul>
-    <p>U svakom trenutku možete promijeniti svoje postavke klikom na gumb <strong>"Obriši kolačiće i analitiku"</strong> u podnožju stranice, čime se brišu svi spremljeni podaci i ponovno prikazuje banner za privolu.</p>
-    
-    <h3>4. Kako onemogućiti kolačiće u pregledniku</h3>
-    <p>Većinu web preglednika možete postaviti da blokira kolačiće ili vas upozori kada se kolačići šalju. Međutim, imajte na umu da onemogućavanje kolačića može utjecati na funkcionalnost stranice.</p>
-    <p>Upute za upravljanje kolačićima u najčešćim preglednicima:</p>
-    <ul>
-    <li><strong>Google Chrome:</strong> Postavke → Privatnost i sigurnost → Kolačići i ostali podaci web-lokacija</li>
-    <li><strong>Mozilla Firefox:</strong> Postavke → Privatnost i sigurnost → Kolačići i podaci web-lokacija</li>
-    <li><strong>Microsoft Edge:</strong> Postavke → Kolačići i dozvole web-lokacija</li>
-    <li><strong>Safari:</strong> Postavke → Privatnost → Kolačići i podaci web-lokacija</li>
-    </ul>
-    
-    <h3>5. Treći kolačići</h3>
-    <p>Trenutno naša web stranica <strong>ne koristi kolačiće trećih strana</strong> (npr. Google Analytics, Facebook Pixel, itd.). Svi kolačići koje koristimo su interni i služe isključivo za osnovnu funkcionalnost i unapređenje naše stranice.</p>
-    <p><em>Napomena:</em> Google Maps embed u podnožju stranice može postaviti vlastite kolačiće. Za više informacija, posjetite <a href="https://policies.google.com/privacy" target="_blank">Googleovu politiku privatnosti</a>.</p>
-    
-    <h3>6. Izmjene politike kolačića</h3>
-    <p>Zadržavamo pravo izmjene ove Politike kolačića. Sve izmjene bit će objavljene na ovoj stranici s ažuriranim datumom. Preporučujemo povremenu provjeru ove stranice.</p>
-    
-    <h3>7. Kontakt</h3>
-    <p>Ako imate bilo kakvih pitanja o našoj Politici kolačića, slobodno nas kontaktirajte:</p>
+
+    <h3>5. Izmjene</h3>
+    <p>Zadržavamo pravo izmjene ove Politike kolačića uz oznaku verzije i datuma. Preporučujemo povremenu provjeru.</p>
+
+    <h3>6. Kontakt</h3>
     <p><strong>BUDGET LINE j.d.o.o.</strong><br>
-    E-mail: barbaragrabovac@gmail.com<br>
+    Ulica Kralja Zvonimira 38, 21260 Imotski<br>
+    E-mail: info@budget-line.com<br>
     Telefon: +385 99 797 2273</p>`
 };
 
-document.querySelectorAll('[data-modal]').forEach(a =>
-    a.addEventListener('click', e => {
-        e.preventDefault();
-        if (modalContent) modalContent.innerHTML = legalTexts[a.dataset.modal] || '';
-        modal?.classList.add('open');
-    })
-);
+// Delegirano — hvata i poveznice koje se ubace u sam modal
+// (npr. "Politika kolačića" unutar teksta politike privatnosti,
+//  koja prije nije imala nikakav handler i nije radila).
+document.addEventListener('click', e => {
+    const trigger = e.target.closest('[data-modal]');
+    if (!trigger) return;
+    e.preventDefault();
+    if (modalContent) modalContent.innerHTML = legalTexts[trigger.dataset.modal] || '';
+    modal?.classList.add('open');
+    if (modal) modal.setAttribute('aria-hidden', 'false');
+});
 
-modalClose?.addEventListener('click', () => modal?.classList.remove('open'));
+function closeModal() {
+    modal?.classList.remove('open');
+    modal?.setAttribute('aria-hidden', 'true');
+}
+
+modalClose?.addEventListener('click', closeModal);
 
 modal?.addEventListener('click', e => {
-    if (e.target === modal) modal.classList.remove('open');
+    if (e.target === modal) closeModal();
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal?.classList.contains('open')) closeModal();
 });
 
 /* ═══════════════════════════════════════════════════════════════
@@ -637,41 +606,20 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
    14.  DISCREET ADMIN ACCESS
    ═══════════════════════════════════════════════════════════════ */
 
-/* 
-   ADMIN PRISTUP — Diskretan pristup administratorskom panelu
-   
-   Način pristupa: Dvostruki klik (double-click) na logo BUDGET LINE 
-   u podnožju stranice (footer-brand sekcija).
-   
-   Zašto ovako?
-   - Administrator ne treba vidljivu poveznicu na javnoj stranici
-   - Dvostruki klik na logo je intuitivan, ali diskretan način
-   - Izbjegava se indeksiranje admin URL-a od strane tražilica
-   - Dodatna sigurnost kroz "security through obscurity"
-   
-   ALTERNATIVNE METODE (za produkciju):
-   
-   1. TAJNI URL PARAMETAR:
-      Pristup putem: https://budgetline.hr/?admin=secret_key
-      - Prednost: Jednostavno, može se bookmarkirati
-      - Nedostatak: URL ostaje u povijesti preglednika
-   
-   2. KOMBINACIJA TIPKI (KEYBOARD SHORTCUT):
-      Pristup putem: Ctrl + Shift + A (ili prilagođena kombinacija)
-      - Prednost: Vrlo diskretno, nema tragova u URL-u
-      - Nedostatak: Teže zapamtiti, može se sudariti s drugim prečacima
-   
-   3. LOKALNA DATOTEKA / COOKIE:
-      Postavljanje posebnog cookie-a ili localStorage ključa
-      - Prednost: Potpuno skriveno
-      - Nedostatak: Složenije za postavljanje
-   
-   4. ODJELJENA PODDomena (preporučeno za produkciju):
-      admin.budgetline.hr — zaštićena lozinkom i/ili 2FA
-      - Prednost: Najveća sigurnost, odvojen sustav
-      - Nedostatak: Zahtijeva dodatnu konfiguraciju servera
-   
-   TRENUTNA IMPLEMENTACIJA: Dvostruki klik na footer logo → /admin
+/*
+   ADMIN PRISTUP — dvostruki klik na logo u podnožju vodi na admin.html.
+
+   VAŽNO — ovo NIJE sigurnosna zaštita:
+   - admin.html je javno dostupan svakome tko pogodi ili sazna URL
+   - "security through obscurity" ne štiti podatke
+   - jedina stvarna zaštita je autentifikacija na razini servera
+
+   PREPORUKA ZA PRODUKCIJU:
+   Cloudflare Zero Trust → Access → Application za /admin.html
+   (prijava e-mailom, bez ikakvih izmjena u kodu stranice).
+
+   SEO: admin.html je označen s noindex, nofollow, noarchive u <head>
+   i dodatno kroz X-Robots-Tag u datoteci _headers. Nije u sitemap.xml.
 */
 
 const footerBrand = document.querySelector('.footer-brand');

@@ -1,0 +1,12 @@
+# robots.txt — https://budget-line.com/
+
+User-agent: *
+Allow: /
+
+# Napomena: admin.html NIJE blokiran ovdje namjerno.
+# Blokiranje u robots.txt spriječilo bi Google da uopće pročita
+# "noindex" oznaku, pa bi se URL mogao pojaviti u rezultatima bez opisa.
+# Deindeksiranje se rješava kroz <meta name="robots"> u admin.html
+# i kroz X-Robots-Tag u datoteci _headers.
+
+Sitemap: https://budget-line.com/sitemap.xml
